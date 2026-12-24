@@ -1,14 +1,14 @@
 import React from 'react'
-import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
 import UserSigin from '../components/UserSigin'
+import { PageTransition } from '../components/MotionPrimitives'
 
 export default function SigninPage() {
   return (
     <div>
-      <Navbar></Navbar>
-
-            <UserSigin></UserSigin>
+      <PageTransition>
+        <UserSigin></UserSigin>
+      </PageTransition>
      <Footer></Footer>
     </div>
   )

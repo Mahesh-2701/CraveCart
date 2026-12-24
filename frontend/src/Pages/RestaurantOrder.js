@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
 import Footer from "../components/Footer";
+import DishLoader from "../components/DishLoader";
 import RestaurantNavbar from "../components/RestaurantNavbar";
 import { toast, ToastContainer } from "react-toastify";
 import RestaurantOrderCard from "../components/RestaurantOrderCard";
 import api, { getSocket } from "../config/api";
+import { PageTransition } from "../components/MotionPrimitives";
 
 export default function RestaurantOrder() {
   const [orders, setOrders] = useState([]);
@@ -49,7 +51,7 @@ export default function RestaurantOrder() {
   return (
     <div className="bg-light min-vh-100 d-flex flex-column">
       <RestaurantNavbar />
-      <div className="container py-4 flex-grow-1">
+      <PageTransition className="container py-4 flex-grow-1">
         <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
           <div>
             <span className="badge rounded-pill bg-warning bg-opacity-10 text-dark border border-warning border-opacity-25 px-3 py-1 font-heading small mb-1">
@@ -64,10 +66,7 @@ export default function RestaurantOrder() {
         </div>
 
         {loading ? (
-          <div className="text-center py-5">
-            <div className="spinner-border text-primary" role="status" />
-            <p className="mt-2 text-muted font-heading">Retrieving incoming kitchen orders...</p>
-          </div>
+          <DishLoader text="Retrieving incoming kitchen orders..." subtext="Syncing live order queue" />
         ) : orders.length === 0 ? (
           <div className="card shadow-xs border-0 rounded-4 text-center py-5 p-4 bg-white my-4">
             <div className="mx-auto text-muted mb-3 p-3 bg-light rounded-circle" style={{ width: "80px", height: "80px", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -110,10 +109,8 @@ export default function RestaurantOrder() {
             </div>
           </div>
         )}
-      </div>
-
-      <ToastContainer position="top-right" autoClose={3000} />
-      <Footer />
+      </PageTransition>
+<Footer />
     </div>
   );
 }

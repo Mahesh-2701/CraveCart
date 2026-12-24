@@ -1,7 +1,15 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
+import { motion } from "motion/react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import api, { getSocket } from "../config/api";
 import CraveCartLogo from "./CraveCartLogo";
+import { SPRING_SNAPPY } from "./MotionPrimitives";
+import { AnimatedDropdown } from "./AnimatedDropdown";
+import { LiquidButton } from "./LiquidButton";
+import { BottomNavigation } from "./BottomNavigation";
+import GooeyNav from "./GooeyNav";
+import { cravePrompt } from "./CraveDialog";
+import { CART_INCREMENT_EVENT } from "./FlyToCartOverlay";
 
 const Navbar = () => {
   const navigate = useNavigate();
@@ -16,11 +24,114 @@ const Navbar = () => {
     localStorage.getItem("address") || "Indiranagar, Bangalore"
   );
   const [activeOrder, setActiveOrder] = useState(null);
+  const [cartPulse, setCartPulse] = useState(false);
 
   const userId = localStorage.getItem("id");
 
-  const handleLocationPrompt = () => {
-    const entered = window.prompt("Enter delivery address / neighborhood:", userLocation);
+  const gooeyNavItems = useMemo(() => {
+    const base = [
+      {
+        label: "Home",
+        href: "/",
+        icon: <i className="bi bi-house-door" />,
+      },
+      {
+        label: "Dishes",
+        href: "/foods",
+        icon: <i className="bi bi-egg-fried" />,
+      },
+      {
+        label: "Restaurants",
+        href: "/restaurants",
+        icon: <i className="bi bi-shop" />,
+      },
+    ];
+    if (isAuth) {
+      base.push(
+        {
+          label: "Cart",
+          href: "/user/cart",
+          icon: <i className="bi bi-cart3" />,
+          dataAttrs: { "data-cart-target": "true" },
+          badge:
+            cartCount > 0 ? (
+              <motion.span
+                key={cartCount}
+                initial={{ scale: 0.7, opacity: 0 }}
+                animate={cartPulse ? { scale: [1, 1.35, 1], opacity: 1 } : { scale: 1, opacity: 1 }}
+                transition={SPRING_SNAPPY}
+                style={{
+                  minWidth: "18px",
+                  height: "18px",
+                  padding: "0 5px",
+                  borderRadius: "9999px",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  background: "linear-gradient(135deg, #FF5200 0%, #FF7A00 100%)",
+                  color: "#FFFFFF",
+                  fontSize: "10.5px",
+                  fontWeight: 700,
+                  lineHeight: 1,
+                  fontVariantNumeric: "tabular-nums",
+                  boxShadow: "0 2px 8px rgba(255, 82, 0, 0.35)",
+                }}
+              >
+                {cartCount}
+              </motion.span>
+            ) : null,
+        },
+        {
+          label: "Orders",
+          href: "/user/orders",
+          icon: <i className="bi bi-receipt" />,
+        }
+      );
+    }
+    return base;
+  }, [isAuth, cartCount, cartPulse]);
+
+  const navPaths = useMemo(
+    () => (isAuth ? ["/", "/foods", "/restaurants", "/user/cart", "/user/orders"] : ["/", "/foods", "/restaurants"]),
+    [isAuth]
+  );
+
+  useEffect(() => {
+    setIsAuth(Boolean(localStorage.getItem("token") && localStorage.getItem("role") === "user"));
+  }, [location.pathname]);
+
+  useEffect(() => {
+    const onCartIncrement = () => {
+      setCartPulse(true);
+      if (isAuth && userId) {
+        api
+          .get(`/user/cartdisplay/${userId}`)
+          .then((res) => {
+            if (Array.isArray(res.data)) {
+              setCartCount(res.data.length);
+            } else {
+              setCartCount((c) => c + 1);
+            }
+          })
+          .catch(() => setCartCount((c) => c + 1));
+      } else {
+        setCartCount((c) => c + 1);
+      }
+      setTimeout(() => setCartPulse(false), 450);
+    };
+
+    window.addEventListener(CART_INCREMENT_EVENT, onCartIncrement);
+    return () => window.removeEventListener(CART_INCREMENT_EVENT, onCartIncrement);
+  }, [isAuth, userId]);
+
+  const handleLocationPrompt = async () => {
+    const entered = await cravePrompt({
+      title: "Delivery Neighborhood",
+      message: "Enter your delivery address or neighborhood for local kitchens & delivery estimates.",
+      placeholder: "e.g. Indiranagar, Bangalore",
+      defaultValue: userLocation,
+      confirmLabel: "Save Location",
+    });
     if (entered && entered.trim()) {
       const cleanLoc = entered.trim();
       localStorage.setItem("address", cleanLoc);
@@ -30,7 +141,6 @@ const Navbar = () => {
 
   useEffect(() => {
     if (isAuth && userId) {
-      // 1. Fetch cart count
       api
         .get(`/user/cartdisplay/${userId}`)
         .then((res) => {
@@ -40,7 +150,6 @@ const Navbar = () => {
         })
         .catch(() => {});
 
-      // 2. Fetch active order for live tracking badge
       api
         .get(`/user/orders/${userId}`)
         .then((res) => {
@@ -55,7 +164,6 @@ const Navbar = () => {
         })
         .catch(() => {});
 
-      // 3. Socket real-time updates for active order
       const socket = getSocket();
       socket.emit("join", `user_${userId}`);
 
@@ -90,46 +198,47 @@ const Navbar = () => {
 
   return (
     <>
-      {/* Top Navbar */}
-      <nav
-        className="navbar navbar-expand-lg sticky-top border-bottom px-3 py-2"
+      {/* Top Navbar (Matches page .container content width across all breakpoints) */}
+      <div
+        className="fixed-top container"
         style={{
-          backgroundColor: "rgba(255, 255, 255, 0.94)",
-          backdropFilter: "blur(14px)",
-          WebkitBackdropFilter: "blur(14px)",
-          borderColor: "var(--border-subtle)",
-          boxShadow: "0 2px 12px rgba(15, 23, 42, 0.04)",
+          position: "fixed",
+          top: "12px",
+          left: 0,
+          right: 0,
           zIndex: 1030,
+          pointerEvents: "none",
         }}
       >
-        <div className="container d-flex justify-content-between align-items-center">
-          {/* Brand Logo & Location Pill */}
-          <div className="d-flex align-items-center gap-3">
+        <motion.nav
+          initial={{ y: -18, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+          className="navbar navbar-expand-lg w-100 px-3 px-lg-4 py-2"
+          style={{
+            minHeight: "62px",
+            borderRadius: "16px",
+            backgroundColor: "rgba(255, 255, 255, 0.72)",
+            backdropFilter: "blur(18px) saturate(1.4)",
+            WebkitBackdropFilter: "blur(18px) saturate(1.4)",
+            border: "1px solid rgba(255, 82, 0, 0.16)",
+            boxShadow: "0 12px 32px -8px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85)",
+            transform: "translateZ(0)",
+            willChange: "transform",
+            pointerEvents: "auto",
+          }}
+        >
+        <div className="container-fluid px-0 d-flex justify-content-between align-items-center gap-2">
+          {/* Brand Logo */}
+          <div className="d-flex align-items-center flex-shrink-0">
             <CraveCartLogo size="md" />
-
-            {/* Swiggy/Zomato style Location Selector */}
-            <div
-              className="d-none d-md-flex align-items-center gap-2 px-3 py-1 bg-light rounded-pill border border-light cursor-pointer transition-all"
-              style={{ cursor: "pointer", fontSize: "0.85rem" }}
-              onClick={handleLocationPrompt}
-              title="Click to update delivery location"
-            >
-              <i className="bi bi-geo-alt-fill text-primary"></i>
-              <span className="fw-bold text-dark text-truncate" style={{ maxWidth: "150px" }}>
-                {userLocation.split(",")[0] || "Select Area"}
-              </span>
-              <span className="text-muted small text-truncate" style={{ maxWidth: "120px" }}>
-                {userLocation.split(",").slice(1).join(",") || "Bangalore"}
-              </span>
-              <i className="bi bi-chevron-down text-muted" style={{ fontSize: "10px" }}></i>
-            </div>
           </div>
 
-          {/* Active Order Pill in Header */}
+          {/* Active Order Pill in Header (wide screens to keep 1024px uncluttered) */}
           {activeOrder && (
             <Link
               to={`/orders/track/${activeOrder._id}`}
-              className="d-none d-lg-flex align-items-center gap-2 px-3 py-1 bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill text-decoration-none transition-all"
+              className="d-none d-xl-flex align-items-center gap-2 px-3 py-1 bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill text-decoration-none"
               style={{ fontSize: "0.8rem" }}
             >
               <span className="spinner-grow spinner-grow-sm text-primary" style={{ width: "8px", height: "8px" }} />
@@ -138,20 +247,40 @@ const Navbar = () => {
             </Link>
           )}
 
-          {/* Quick Cart button for mobile header */}
+          {/* Quick Location & Cart buttons for mobile header */}
           <div className="d-flex align-items-center d-lg-none gap-2">
+            <motion.button
+              type="button"
+              onClick={handleLocationPrompt}
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.95 }}
+              title="Update delivery location"
+              className="btn btn-sm border-0 d-none d-sm-inline-flex align-items-center gap-1 px-2 py-1 rounded-pill"
+              style={{
+                backgroundColor: "rgba(255, 82, 0, 0.08)",
+                color: "#334155",
+                fontSize: "12px",
+                fontWeight: 600,
+              }}
+            >
+              <motion.i
+                className="bi bi-geo-alt-fill text-primary"
+                animate={{ y: [0, -2, 0] }}
+                transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                style={{ fontSize: "12px" }}
+              />
+              <span className="text-truncate" style={{ maxWidth: "90px" }}>
+                {userLocation.split(",")[0] || "Location"}
+              </span>
+            </motion.button>
             {isAuth && (
               <Link
                 to="/user/cart"
-                className="btn btn-sm btn-crave-secondary rounded-pill px-3 position-relative"
+                data-cart-target="true"
+                className="text-dark p-1 d-inline-flex align-items-center justify-content-center text-decoration-none"
                 aria-label="View Cart"
               >
-                <i className="bi bi-cart3 text-primary fs-6"></i>
-                {cartCount > 0 && (
-                  <span className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-                    {cartCount}
-                  </span>
-                )}
+                <i className="bi bi-cart3 fs-4 text-dark"></i>
               </Link>
             )}
             <button
@@ -169,153 +298,254 @@ const Navbar = () => {
 
           {/* Navbar Links */}
           <div className="collapse navbar-collapse" id="navbarNav">
-            <ul className="navbar-nav mx-auto align-items-center gap-1 my-2 my-lg-0">
-              <li className="nav-item">
-                <Link
-                  to="/"
-                  className={`nav-link fw-semibold px-3 py-2 rounded-pill transition-all ${
-                    location.pathname === "/"
-                      ? "text-primary bg-light"
-                      : "text-secondary"
-                  }`}
+            {/* Mobile Structured Drawer (<992px) */}
+            <div className="d-lg-none pt-3 pb-1">
+              <div className="d-flex d-md-none justify-content-between align-items-center mb-3 px-2 py-2 rounded-3" style={{ backgroundColor: "rgba(248, 250, 252, 0.9)", border: "1px solid rgba(255, 82, 0, 0.14)" }}>
+                <span className="small text-muted fw-medium">Deliver to</span>
+                <button
+                  type="button"
+                  onClick={handleLocationPrompt}
+                  className="btn btn-sm p-0 border-0 d-inline-flex align-items-center gap-1 fw-bold text-dark"
+                  style={{ fontSize: "0.84rem" }}
                 >
-                  <i className="bi bi-house-door me-1"></i> Home
-                </Link>
-              </li>
-              <li className="nav-item">
-                <Link
-                  to="/foods"
-                  className={`nav-link fw-semibold px-3 py-2 rounded-pill transition-all ${
-                    location.pathname === "/foods"
-                      ? "text-primary bg-light"
-                      : "text-secondary"
-                  }`}
-                >
-                  <i className="bi bi-egg-fried me-1"></i> Dishes
-                </Link>
-              </li>
-              <li className="nav-item">
-                <Link
-                  to="/restaurants"
-                  className={`nav-link fw-semibold px-3 py-2 rounded-pill transition-all ${
-                    location.pathname === "/restaurants"
-                      ? "text-primary bg-light"
-                      : "text-secondary"
-                  }`}
-                >
-                  <i className="bi bi-shop me-1"></i> Restaurants
-                </Link>
-              </li>
-              <li className="nav-item dropdown">
-                <a
-                  className="nav-link dropdown-toggle fw-semibold px-3 py-2 text-secondary"
-                  href="#portals"
-                  role="button"
-                  data-bs-toggle="dropdown"
-                  aria-expanded="false"
-                >
-                  <i className="bi bi-grid me-1"></i> Partner Portals
-                </a>
-                <ul className="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-2 mt-2">
-                  <li>
-                    <Link
-                      className="dropdown-item rounded-3 py-2 d-flex align-items-center gap-2"
-                      to="/restaurant/login"
-                    >
-                      <span className="p-2 bg-light text-primary rounded-3">
-                        <i className="bi bi-shop-window"></i>
-                      </span>
-                      <div>
-                        <div className="fw-semibold">Restaurant Partner</div>
-                        <small className="text-muted">Manage menus & live orders</small>
-                      </div>
-                    </Link>
-                  </li>
-                  <li>
-                    <Link
-                      className="dropdown-item rounded-3 py-2 d-flex align-items-center gap-2"
-                      to="/delivery/login"
-                    >
-                      <span className="p-2 bg-light text-primary rounded-3">
-                        <i className="bi bi-bicycle"></i>
-                      </span>
-                      <div>
-                        <div className="fw-semibold">Delivery Partner</div>
-                        <small className="text-muted">Accept trips & deliver orders</small>
-                      </div>
-                    </Link>
-                  </li>
-                  <li>
-                    <hr className="dropdown-divider my-2" />
-                  </li>
-                  <li>
-                    <Link
-                      className="dropdown-item rounded-3 py-2 d-flex align-items-center gap-2"
-                      to="/admin"
-                    >
-                      <span className="p-2 bg-light text-dark rounded-3">
-                        <i className="bi bi-shield-lock-fill"></i>
-                      </span>
-                      <div>
-                        <div className="fw-semibold">Platform Admin</div>
-                        <small className="text-muted">System operations & dispatch</small>
-                      </div>
-                    </Link>
-                  </li>
-                </ul>
-              </li>
-            </ul>
+                  <i className="bi bi-geo-alt-fill text-primary"></i>
+                  <span className="text-truncate" style={{ maxWidth: "170px" }}>
+                    {userLocation || "Select Area"}
+                  </span>
+                  <i className="bi bi-chevron-down text-muted" style={{ fontSize: "10px" }}></i>
+                </button>
+              </div>
 
-            {/* Right Side User Profile & Actions */}
-            <div className="d-flex align-items-center gap-2 pt-2 pt-lg-0">
+              <div className="row g-2 mb-3">
+                {gooeyNavItems.map((item) => {
+                  const isItemActive = location.pathname === item.href;
+                  return (
+                    <div className="col-6" key={item.href}>
+                      <Link
+                        to={item.href}
+                        className="d-flex align-items-center justify-content-between px-3 py-2 rounded-3 text-decoration-none fw-semibold small"
+                        style={{
+                          backgroundColor: isItemActive ? "rgba(255, 82, 0, 0.1)" : "rgba(248, 250, 252, 0.85)",
+                          color: isItemActive ? "#FF5200" : "#334155",
+                          border: isItemActive ? "1px solid rgba(255, 82, 0, 0.25)" : "1px solid rgba(15, 23, 42, 0.06)",
+                        }}
+                      >
+                        <span className="d-inline-flex align-items-center gap-2">
+                          {item.icon}
+                          <span>{item.label}</span>
+                        </span>
+                        {item.badge}
+                      </Link>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="mb-3">
+                <div className="small text-muted fw-semibold mb-2 px-1">Partner Portals</div>
+                <div className="d-flex flex-wrap gap-2">
+                  <Link to="/restaurant/login" className="btn btn-sm btn-light border rounded-pill px-3 py-1 small fw-semibold text-dark">
+                    <i className="bi bi-shop-window text-primary me-1"></i> Kitchen
+                  </Link>
+                  <Link to="/delivery/login" className="btn btn-sm btn-light border rounded-pill px-3 py-1 small fw-semibold text-dark">
+                    <i className="bi bi-bicycle text-primary me-1"></i> Driver
+                  </Link>
+                  <Link to="/admin" className="btn btn-sm btn-light border rounded-pill px-3 py-1 small fw-semibold text-dark">
+                    <i className="bi bi-shield-lock-fill text-primary me-1"></i> Admin
+                  </Link>
+                </div>
+              </div>
+
+              {isAuth && (
+                <div
+                  className="d-flex align-items-center justify-content-between p-2 rounded-3"
+                  style={{ backgroundColor: "rgba(248, 250, 252, 0.9)", border: "1px solid rgba(15, 23, 42, 0.08)" }}
+                >
+                  <Link to="/user/update" className="d-flex align-items-center gap-2 text-decoration-none text-dark" style={{ minWidth: 0 }}>
+                    <span
+                      className="rounded-circle d-inline-flex align-items-center justify-content-center flex-shrink-0"
+                      style={{
+                        width: "32px",
+                        height: "32px",
+                        background: "linear-gradient(135deg, #FF5200 0%, #FF8A00 100%)",
+                        color: "#FFFFFF",
+                        fontSize: "0.82rem",
+                        fontWeight: 700,
+                      }}
+                    >
+                      {(userName || "U").charAt(0).toUpperCase()}
+                    </span>
+                    <div className="text-truncate">
+                      <div className="fw-bold small text-dark text-truncate">{userName}</div>
+                      <div className="text-muted" style={{ fontSize: "11px" }}>Manage profile</div>
+                    </div>
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 fw-semibold flex-shrink-0"
+                  >
+                    Log Out
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {/* Desktop Nav Links (>=992px) */}
+            <div className="navbar-nav mx-auto align-items-center gap-1 gap-xl-2 my-2 my-lg-0 d-none d-lg-flex flex-lg-nowrap">
+              <GooeyNav
+                items={gooeyNavItems}
+                activeIndex={navPaths.indexOf(location.pathname)}
+                theme="light"
+                color="#FF5200"
+                activeTextColor="#FF5200"
+                colors={["#FF5200", "#FF7A33", "#FFB085"]}
+                size="sm"
+                frame={false}
+                particleCount={15}
+                spread={56}
+                animationTime={600}
+                timeVariance={300}
+                gooeyness={0.5}
+                wobble={0.5}
+                hoverEffect={false}
+                textActive
+                className="flex-shrink-0"
+                onChange={(_, item) => {
+                  if (item?.href) navigate(item.href);
+                }}
+              />
+              <div className="nav-item flex-shrink-0 d-flex align-items-center">
+                <AnimatedDropdown
+                  items={[
+                    {
+                      to: "/restaurant/login",
+                      icon: "bi-shop-window",
+                      label: "Restaurant Partner",
+                      sub: "Manage menus & live orders",
+                    },
+                    {
+                      to: "/delivery/login",
+                      icon: "bi-bicycle",
+                      label: "Delivery Partner",
+                      sub: "Accept trips & deliver orders",
+                    },
+                    {
+                      to: "/admin",
+                      icon: "bi-shield-lock-fill",
+                      label: "Platform Admin",
+                      sub: "System operations & dispatch",
+                    },
+                  ]}
+                  trigger={(isOpen) => (
+                    <span className={`crave-nav-text-link ${isOpen ? "is-active" : ""}`}>
+                      <span className="gooey-nav__icon">
+                        <i className="bi bi-grid" />
+                      </span>
+                      <span>Partner Portals</span>
+                      <motion.i
+                        className="bi bi-chevron-down"
+                        style={{ fontSize: "10px" }}
+                        animate={{ rotate: isOpen ? 180 : 0 }}
+                        transition={{ duration: 0.2 }}
+                      />
+                    </span>
+                  )}
+                />
+              </div>
+            </div>
+
+            {/* Right Side Location + User Profile & Actions */}
+            <div className="d-flex flex-wrap flex-lg-nowrap justify-content-center align-items-center gap-2 gap-xl-3 pt-2 pt-lg-0 flex-shrink-0">
+              <motion.button
+                type="button"
+                onClick={handleLocationPrompt}
+                whileHover={{ scale: 1.04, y: -1 }}
+                whileTap={{ scale: 0.95 }}
+                transition={SPRING_SNAPPY}
+                title={`Delivering to ${userLocation} — Click to change`}
+                className="btn btn-sm border-0 d-none d-lg-inline-flex align-items-center gap-1 px-2 py-1 rounded-pill"
+                style={{
+                  backgroundColor: "rgba(255, 82, 0, 0.07)",
+                  border: "1px solid rgba(255, 82, 0, 0.14)",
+                  color: "#334155",
+                  fontSize: "12.5px",
+                  fontWeight: 600,
+                  lineHeight: 1.2,
+                }}
+              >
+                <motion.i
+                  className="bi bi-geo-alt-fill text-primary"
+                  animate={{ y: [0, -2, 0] }}
+                  transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
+                  style={{ fontSize: "12.5px" }}
+                />
+                <span className="text-truncate" style={{ maxWidth: "100px" }}>
+                  {userLocation.split(",")[0] || "Location"}
+                </span>
+              </motion.button>
               {!isAuth ? (
                 <>
-                  <Link
-                    to="/user/login"
-                    className="btn btn-sm btn-crave-secondary rounded-pill px-4"
+                  <LiquidButton
+                    hoverScale={1.03}
+                    onClick={() => navigate("/user/login")}
+                    className="btn-sm rounded-pill px-4 py-2"
+                    style={{
+                      "--liquid-button-background-color": "#FFFFFF",
+                      "--liquid-button-color": "#FF5200",
+                      border: "1px solid rgba(255, 82, 0, 0.22)",
+                      color: "#0F172A",
+                    }}
                   >
                     Log In
-                  </Link>
-                  <Link
-                    to="/user/signup"
-                    className="btn btn-sm btn-crave-primary rounded-pill px-4"
+                  </LiquidButton>
+                  <LiquidButton
+                    hoverScale={1.03}
+                    onClick={() => navigate("/user/signup")}
+                    className="btn-sm rounded-pill px-4 py-2 shadow-xs"
+                    style={{
+                      "--liquid-button-background-color": "#FF5200",
+                      "--liquid-button-color": "#E04800",
+                      color: "#FFFFFF",
+                      border: "1px solid rgba(255, 82, 0, 0.35)",
+                    }}
                   >
                     Sign Up
-                  </Link>
+                  </LiquidButton>
                 </>
               ) : (
                 <>
-                  <Link
-                    to="/user/cart"
-                    className="btn btn-sm btn-crave-secondary rounded-pill px-3 position-relative d-none d-lg-inline-flex align-items-center gap-2"
-                  >
-                    <i className="bi bi-cart3 text-primary fs-6"></i>
-                    <span>Cart</span>
-                    {cartCount > 0 && (
-                      <span className="badge rounded-pill bg-danger px-2 py-1 ms-1">
-                        {cartCount}
-                      </span>
-                    )}
-                  </Link>
-
-                  <Link
-                    to="/user/orders"
-                    className="btn btn-sm btn-light border rounded-pill px-3 fw-semibold text-secondary d-inline-flex align-items-center gap-1"
-                  >
-                    <i className="bi bi-receipt"></i>
-                    <span>Orders</span>
-                  </Link>
-
-                  <div className="dropdown">
+                  <div className="dropdown d-none d-lg-block">
                     <button
-                      className="btn btn-sm btn-light border rounded-pill px-3 dropdown-toggle fw-semibold text-dark d-inline-flex align-items-center gap-2"
+                      className="btn p-0 border-0 rounded-circle d-inline-flex align-items-center justify-content-center shadow-xs"
                       type="button"
                       data-bs-toggle="dropdown"
+                      aria-label={`Account menu for ${userName}`}
+                      title={userName}
+                      style={{
+                        width: "38px",
+                        height: "38px",
+                        background: "linear-gradient(135deg, #FF5200 0%, #FF8A00 100%)",
+                        color: "#FFFFFF",
+                        fontSize: "0.9rem",
+                        fontWeight: 700,
+                        border: "2px solid rgba(255, 255, 255, 0.9)",
+                      }}
                     >
-                      <i className="bi bi-person-circle text-primary fs-6"></i>
-                      <span>{userName.split(" ")[0]}</span>
+                      {(userName || "U").charAt(0).toUpperCase()}
                     </button>
-                    <ul className="dropdown-menu dropdown-menu-end shadow-lg border-0 rounded-4 p-2 mt-2">
+                    <ul
+                      className="dropdown-menu dropdown-menu-end shadow-lg rounded-4 p-2 mt-2"
+                      style={{
+                        border: "1px solid rgba(255, 82, 0, 0.14)",
+                        backgroundColor: "rgba(255, 255, 255, 0.96)",
+                        backdropFilter: "blur(16px)",
+                        minWidth: "200px",
+                      }}
+                    >
+                      <li className="px-3 py-2 border-bottom mb-1">
+                        <div className="fw-bold text-dark small text-truncate">{userName}</div>
+                      </li>
                       <li>
                         <Link
                           className="dropdown-item rounded-3 py-2 d-flex align-items-center gap-2"
@@ -350,64 +580,72 @@ const Navbar = () => {
             </div>
           </div>
         </div>
-      </nav>
+        </motion.nav>
+      </div>
 
-      {/* Mobile Bottom Navigation Bar */}
-      <div className="mobile-bottom-nav">
-        <Link
-          to="/"
-          className={`bottom-nav-item ${location.pathname === "/" ? "active" : ""}`}
-        >
-          <i className="bi bi-house-door-fill"></i>
-          <span>Home</span>
-        </Link>
-        <Link
-          to="/foods"
-          className={`bottom-nav-item ${location.pathname === "/foods" ? "active" : ""}`}
-        >
-          <i className="bi bi-egg-fried"></i>
-          <span>Dishes</span>
-        </Link>
-        <Link
-          to="/restaurants"
-          className={`bottom-nav-item ${
-            location.pathname === "/restaurants" ? "active" : ""
-          }`}
-        >
-          <i className="bi bi-shop"></i>
-          <span>Restaurants</span>
-        </Link>
-        {isAuth && (
-          <>
+      {/* Animated Mobile Bottom Navigation Dock */}
+      <BottomNavigation
+        className="d-lg-none"
+        scrollBehavior="minimize"
+        activeValue={
+          location.pathname === "/foods"
+            ? "foods"
+            : location.pathname === "/restaurants"
+            ? "restaurants"
+            : location.pathname === "/user/orders"
+            ? "orders"
+            : "home"
+        }
+        items={[
+          { value: "home", href: "/", label: "Home", icon: "bi-house-door-fill" },
+          { value: "foods", href: "/foods", label: "Dishes", icon: "bi-egg-fried" },
+          { value: "restaurants", href: "/restaurants", label: "Kitchens", icon: "bi-shop" },
+          ...(isAuth
+            ? [{ value: "orders", href: "/user/orders", label: "Orders", icon: "bi-receipt" }]
+            : []),
+        ]}
+        accessory={
+          isAuth ? (
             <Link
               to="/user/cart"
-              className={`bottom-nav-item position-relative ${
-                location.pathname === "/user/cart" ? "active" : ""
-              }`}
+              data-cart-target="true"
+              aria-label="Cart"
+              className="w-100 h-100 rounded-circle d-flex align-items-center justify-content-center text-primary position-relative text-decoration-none"
             >
-              <i className="bi bi-cart3"></i>
-              <span>Cart</span>
+              <i className="bi bi-cart3 fs-5"></i>
               {cartCount > 0 && (
                 <span
-                  className="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger"
-                  style={{ fontSize: "9px" }}
+                  className="position-absolute d-inline-flex align-items-center justify-content-center"
+                  style={{
+                    top: "0px",
+                    right: "0px",
+                    minWidth: "18px",
+                    height: "18px",
+                    padding: "0 5px",
+                    borderRadius: "9999px",
+                    background: "linear-gradient(135deg, #FF5200 0%, #FF7A00 100%)",
+                    color: "#FFFFFF",
+                    fontSize: "10px",
+                    fontWeight: 700,
+                    lineHeight: 1,
+                    boxShadow: "0 2px 6px rgba(255, 82, 0, 0.35)",
+                  }}
                 >
                   {cartCount}
                 </span>
               )}
             </Link>
+          ) : (
             <Link
-              to="/user/orders"
-              className={`bottom-nav-item ${
-                location.pathname === "/user/orders" ? "active" : ""
-              }`}
+              to="/user/login"
+              aria-label="Log In"
+              className="w-100 h-100 rounded-circle d-flex align-items-center justify-content-center text-primary text-decoration-none"
             >
-              <i className="bi bi-receipt"></i>
-              <span>Orders</span>
+              <i className="bi bi-person-fill fs-5"></i>
             </Link>
-          </>
-        )}
-      </div>
+          )
+        }
+      />
     </>
   );
 };

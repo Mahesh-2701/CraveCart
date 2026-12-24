@@ -1,10 +1,13 @@
 import React, { useEffect, useState, useCallback } from "react";
+import { motion } from "motion/react";
 import { useParams, Link } from "react-router-dom";
-import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import DishLoader from "../components/DishLoader";
 import LiveTrackingMap from "../components/LiveTrackingMap";
 import api, { getSocket } from "../config/api";
 import { toast, ToastContainer } from "react-toastify";
+import { craveConfirm } from "../components/CraveDialog";
+import { SPRING_SNAPPY } from "../components/MotionPrimitives";
 
 export default function LiveTracking() {
   const { orderId } = useParams();
@@ -77,8 +80,15 @@ export default function LiveTracking() {
     };
   }, [orderId, fetchTrackingDetails]);
 
-  const handleCancelOrder = () => {
-    if (!window.confirm("Are you sure you want to cancel this order?")) return;
+  const handleCancelOrder = async () => {
+    const confirmed = await craveConfirm({
+      title: "Cancel Order",
+      message: "Are you sure you want to cancel this order? Any prepaid amount will be refunded immediately.",
+      confirmLabel: "Yes, Cancel Order",
+      cancelLabel: "Keep Order",
+      tone: "danger",
+    });
+    if (!confirmed) return;
     setCancelling(true);
     api
       .post(`/user/order/cancel/${orderId}`)
@@ -96,12 +106,8 @@ export default function LiveTracking() {
   if (loading) {
     return (
       <div className="bg-light min-vh-100 d-flex flex-column">
-        <Navbar />
-        <div className="container py-5 text-center flex-grow-1">
-          <div className="spinner-border text-primary" role="status">
-            <span className="visually-hidden">Loading tracking details...</span>
-          </div>
-          <p className="mt-3 text-muted font-heading">Connecting to CraveCart real-time telemetry...</p>
+        <div className="container py-5 text-center flex-grow-1 d-flex align-items-center justify-content-center">
+          <DishLoader text="Your dish is getting ready..." subtext="Connecting to CraveCart real-time telemetry" />
         </div>
         <Footer />
       </div>
@@ -111,7 +117,6 @@ export default function LiveTracking() {
   if (!trackingData) {
     return (
       <div className="bg-light min-vh-100 d-flex flex-column">
-        <Navbar />
         <div className="container py-5 text-center flex-grow-1">
           <h4 className="fw-bold font-heading">Order Tracking Unavailable</h4>
           <p className="text-muted">We could not retrieve tracking data for order #{orderId}.</p>
@@ -146,8 +151,6 @@ export default function LiveTracking() {
 
   return (
     <div className="bg-light min-vh-100 d-flex flex-column">
-      <Navbar />
-
       <div className="container py-4 flex-grow-1">
         {/* Header Breadcrumb */}
         <div className="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
@@ -161,7 +164,7 @@ export default function LiveTracking() {
             </span>
           </div>
 
-          <div className="d-flex align-items-center gap-2">
+          <div className="d-flex align-items-center flex-wrap gap-2">
             {canCancel && (
               <button
                 className="btn btn-sm btn-outline-danger rounded-pill px-3"
@@ -202,14 +205,17 @@ export default function LiveTracking() {
               <div className="row text-center g-1 mt-2">
                 {kitchenSteps.map((step, idx) => (
                   <div key={idx} className="col-3">
-                    <div
+                    <motion.div
+                      initial={{ scale: 0.8, opacity: 0.5 }}
+                      animate={{ scale: step.active ? 1.05 : 1, opacity: 1 }}
+                      transition={SPRING_SNAPPY}
                       className={`rounded-circle mx-auto d-flex align-items-center justify-content-center mb-1 ${
-                        step.active ? "bg-warning text-dark fw-bold" : "bg-light text-muted border"
+                        step.active ? "bg-warning text-dark fw-bold shadow-xs" : "bg-light text-muted border"
                       }`}
                       style={{ width: "32px", height: "32px", fontSize: "12px" }}
                     >
                       {step.active ? <i className="bi bi-check-lg"></i> : idx + 1}
-                    </div>
+                    </motion.div>
                     <span className={`small d-block ${step.active ? "fw-bold text-dark font-heading" : "text-muted"}`} style={{ fontSize: "11px" }}>
                       {step.label}
                     </span>
@@ -231,14 +237,17 @@ export default function LiveTracking() {
               <div className="row text-center g-1 mt-2">
                 {deliverySteps.map((step, idx) => (
                   <div key={idx} className="col-3">
-                    <div
+                    <motion.div
+                      initial={{ scale: 0.8, opacity: 0.5 }}
+                      animate={{ scale: step.active ? 1.05 : 1, opacity: 1 }}
+                      transition={SPRING_SNAPPY}
                       className={`rounded-circle mx-auto d-flex align-items-center justify-content-center mb-1 ${
-                        step.active ? "bg-primary text-white fw-bold" : "bg-light text-muted border"
+                        step.active ? "bg-primary text-white fw-bold shadow-xs" : "bg-light text-muted border"
                       }`}
                       style={{ width: "32px", height: "32px", fontSize: "12px" }}
                     >
                       {step.active ? <i className="bi bi-check-lg"></i> : idx + 1}
-                    </div>
+                    </motion.div>
                     <span className={`small d-block ${step.active ? "fw-bold text-dark font-heading" : "text-muted"}`} style={{ fontSize: "11px" }}>
                       {step.label}
                     </span>
@@ -378,9 +387,7 @@ export default function LiveTracking() {
           </div>
         </div>
       </div>
-
-      <ToastContainer position="top-right" autoClose={3000} />
-      <Footer />
+<Footer />
     </div>
   );
 }

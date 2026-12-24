@@ -55,6 +55,9 @@ couponSchema.methods.calculateDiscount = function (subtotal) {
   if (this.validUntil && new Date() > this.validUntil) {
     return { valid: false, message: "Coupon has expired." };
   }
+  if (this.usageLimit && (this.usedCount || 0) >= this.usageLimit) {
+    return { valid: false, message: "Coupon usage limit has been reached." };
+  }
   if (subtotal < this.minOrderAmount) {
     return {
       valid: false,

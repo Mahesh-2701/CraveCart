@@ -50,11 +50,17 @@ async function ensureDefaultCoupons() {
 ensureDefaultCoupons();
 
 /**
- * List active public coupons
+ * List active public coupons (excluding expired ones)
  */
 couponRouter.get("/", async (req, res) => {
   try {
-    const coupons = await couponModel.find({ isActive: true }).sort({ createdAt: -1 });
+    const now = new Date();
+    const coupons = await couponModel
+      .find({
+        isActive: true,
+        $or: [{ validUntil: { $gt: now } }, { validUntil: null }],
+      })
+      .sort({ createdAt: -1 });
     return res.status(200).json(coupons);
   } catch (err) {
     return res.status(500).json({ message: "Server error fetching coupons: " + err.message });
@@ -97,6 +103,34 @@ couponRouter.post("/", authenticate, authorizeRoles("admin"), async (req, res) =
     return res.status(201).json({ message: "Coupon created successfully", coupon });
   } catch (err) {
     return res.status(400).json({ message: "Failed to create coupon: " + err.message });
+  }
+});
+
+/**
+ * Toggle coupon active status (Admin only)
+ */
+couponRouter.patch("/:id/toggle", authenticate, authorizeRoles("admin"), async (req, res) => {
+  try {
+    const coupon = await couponModel.findById(req.params.id);
+    if (!coupon) return res.status(404).json({ message: "Coupon not found." });
+    coupon.isActive = !coupon.isActive;
+    await coupon.save();
+    return res.status(200).json({ message: `Coupon ${coupon.code} is now ${coupon.isActive ? "Active" : "Inactive"}`, coupon });
+  } catch (err) {
+    return res.status(500).json({ message: "Failed to toggle coupon: " + err.message });
+  }
+});
+
+/**
+ * Delete a coupon (Admin only)
+ */
+couponRouter.delete("/:id", authenticate, authorizeRoles("admin"), async (req, res) => {
+  try {
+    const deleted = await couponModel.findByIdAndDelete(req.params.id);
+    if (!deleted) return res.status(404).json({ message: "Coupon not found." });
+    return res.status(200).json({ message: `Coupon ${deleted.code} deleted.` });
+  } catch (err) {
+    return res.status(500).json({ message: "Failed to delete coupon: " + err.message });
   }
 });
 

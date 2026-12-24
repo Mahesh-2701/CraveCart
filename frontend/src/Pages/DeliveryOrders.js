@@ -1,9 +1,14 @@
 import React, { useEffect, useState, useRef } from "react";
+import { motion, AnimatePresence } from "motion/react";
 import Footer from "../components/Footer";
 import DeliveryNavbar from "../components/DeliveryNavbar";
 import api, { getSocket, getImageUrl } from "../config/api";
 import { toast, ToastContainer } from "react-toastify";
 import { Link } from "react-router-dom";
+import { SPRING_SNAPPY } from "../components/MotionPrimitives";
+import { AnimatedSwitch } from "../components/AnimatedSwitch";
+import { LiquidButton } from "../components/LiquidButton";
+import DishLoader from "../components/DishLoader";
 
 export default function DeliveryOrders() {
   const [orders, setOrders] = useState([]);
@@ -256,90 +261,156 @@ export default function DeliveryOrders() {
                 <span className="spinner-grow spinner-grow-sm" style={{ width: "6px", height: "6px" }} />
                 {isAvailable ? "Online (Taking Trips)" : "Offline (Paused)"}
               </span>
-              <button
-                className={`btn rounded-pill px-4 fw-semibold font-heading ${isAvailable ? "btn-outline-danger" : "btn-crave-primary"}`}
-                onClick={toggleAvailability}
-              >
-                {isAvailable ? "Go Offline" : "Go Online"}
-              </button>
+              <div className="px-3 py-2 rounded-pill border bg-light d-flex align-items-center">
+                <AnimatedSwitch
+                  checked={isAvailable}
+                  onChange={toggleAvailability}
+                  label={isAvailable ? "Accepting Trips" : "Paused"}
+                  activeColor="#10B981"
+                />
+              </div>
             </div>
           </div>
         </div>
 
         {/* Real-time Incoming Offer Card */}
-        {activeOffer && isAvailable && (
-          <div
-            className="card border-0 shadow-xl rounded-4 p-4 mb-4"
-            style={{
-              background: "linear-gradient(135deg, #0F172A 0%, #1E293B 100%)",
-              color: "#FFFFFF",
-              borderLeft: "6px solid #FF5200",
-            }}
-          >
-            <div className="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-2">
-              <div>
-                <span className="badge bg-danger rounded-pill px-3 py-1 mb-2 text-uppercase fw-bold font-heading" style={{ letterSpacing: "1px" }}>
-                  <i className="bi bi-lightning-charge-fill me-1"></i> New Delivery Trip Offer
-                </span>
-                <h4 className="fw-bold font-heading mb-0 text-white">{activeOffer.restaurantName}</h4>
-                <p className="text-white-50 small mb-0">
-                  <i className="bi bi-geo-alt me-1"></i> {activeOffer.restaurantAddress}
-                </p>
+        <AnimatePresence>
+          {activeOffer && isAvailable && (
+            <motion.div
+              key={activeOffer.orderId}
+              initial={{ opacity: 0, y: -20, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -14, scale: 0.97 }}
+              transition={SPRING_SNAPPY}
+              className="position-relative overflow-hidden shadow-lg p-4 p-md-4 mb-4"
+              style={{
+                borderRadius: "24px",
+                backgroundColor: "rgba(255, 255, 255, 0.94)",
+                backdropFilter: "blur(20px)",
+                WebkitBackdropFilter: "blur(20px)",
+                border: "1px solid rgba(255, 82, 0, 0.25)",
+                boxShadow: "0 20px 44px -12px rgba(255, 82, 0, 0.16), 0 6px 16px -6px rgba(15, 23, 42, 0.08)",
+              }}
+            >
+              <div className="d-flex justify-content-between align-items-start mb-3 flex-wrap gap-3">
+                <div>
+                  <span
+                    className="badge rounded-pill px-3 py-1 mb-2 text-uppercase fw-bold font-heading d-inline-flex align-items-center gap-1"
+                    style={{
+                      backgroundColor: "rgba(255, 82, 0, 0.12)",
+                      color: "#FF5200",
+                      border: "1px solid rgba(255, 82, 0, 0.24)",
+                      letterSpacing: "0.8px",
+                    }}
+                  >
+                    <motion.span
+                      animate={{ opacity: [1, 0.35, 1] }}
+                      transition={{ duration: 1.2, repeat: Infinity }}
+                      className="d-inline-block rounded-circle"
+                      style={{ width: "6px", height: "6px", backgroundColor: "#FF5200" }}
+                    />
+                    New Delivery Trip Offer
+                  </span>
+                  <h4 className="fw-bold font-heading mb-1 text-dark">{activeOffer.restaurantName}</h4>
+                  <p className="text-muted small mb-0">
+                    <i className="bi bi-geo-alt-fill text-primary me-1"></i> {activeOffer.restaurantAddress}
+                  </p>
+                </div>
+
+                {/* Animated Countdown Ring */}
+                <div className="d-flex flex-column align-items-center">
+                  <div
+                    className="rounded-circle d-flex align-items-center justify-content-center mb-1"
+                    style={{
+                      width: "56px",
+                      height: "56px",
+                      background: "#FFF5F0",
+                      border: "2.5px solid #FF5200",
+                      color: "#FF5200",
+                      fontWeight: 800,
+                      fontSize: "18px",
+                      boxShadow: "0 6px 16px -4px rgba(255, 82, 0, 0.28)",
+                    }}
+                  >
+                    {remainingSecs}s
+                  </div>
+                  <small className="text-muted fw-semibold font-heading" style={{ fontSize: "11px" }}>
+                    Acceptance Window
+                  </small>
+                </div>
               </div>
 
-              {/* Animated Countdown Timer */}
-              <div className="text-end">
-                <div
-                  className="rounded-circle d-flex align-items-center justify-content-center mx-auto mb-1 border border-2 border-warning"
+              <div className="row g-3 my-2">
+                <div className="col-12 col-sm-4">
+                  <div
+                    className="p-3 rounded-4 h-100 text-center"
+                    style={{ backgroundColor: "#F8FAFC", border: "1px solid rgba(15, 23, 42, 0.06)" }}
+                  >
+                    <small className="text-muted d-block font-heading mb-1">Deliver To</small>
+                    <strong className="text-dark text-truncate d-block">
+                      {activeOffer.customerAddress || "Customer Address"}
+                    </strong>
+                  </div>
+                </div>
+                <div className="col-12 col-sm-4">
+                  <div
+                    className="p-3 rounded-4 h-100 text-center"
+                    style={{ backgroundColor: "#F8FAFC", border: "1px solid rgba(15, 23, 42, 0.06)" }}
+                  >
+                    <small className="text-muted d-block font-heading mb-1">Order Value</small>
+                    <strong className="text-dark font-heading fs-5">₹{activeOffer.totalAmount}</strong>
+                  </div>
+                </div>
+                <div className="col-12 col-sm-4">
+                  <div
+                    className="p-3 rounded-4 h-100 text-center"
+                    style={{ backgroundColor: "#FFF5F0", border: "1px solid rgba(255, 82, 0, 0.16)" }}
+                  >
+                    <small className="text-primary d-block font-heading fw-semibold mb-1">
+                      Estimated Rider Earnings
+                    </small>
+                    <strong className="text-primary fs-5 font-heading">
+                      ₹{activeOffer.estimatedPayout || 65}
+                    </strong>
+                  </div>
+                </div>
+              </div>
+
+              <div className="d-flex flex-wrap justify-content-end gap-2 mt-3 pt-2">
+                <motion.button
+                  whileTap={{ scale: 0.95 }}
+                  className="btn btn-light border rounded-pill px-4 py-2 font-heading fw-semibold text-secondary"
+                  onClick={() => handleDeclineOffer(activeOffer.orderId)}
+                >
+                  Decline
+                </motion.button>
+                <LiquidButton
+                  hoverScale={1.03}
+                  onClick={() => handleAcceptOffer(activeOffer.orderId)}
+                  className="rounded-pill px-4 px-sm-5 py-2 fw-bold font-heading shadow-sm flex-grow-1 flex-sm-grow-0"
                   style={{
-                    width: "56px",
-                    height: "56px",
-                    background: "rgba(245, 158, 11, 0.2)",
-                    color: "#F59E0B",
-                    fontWeight: "bold",
-                    fontSize: "20px",
+                    "--liquid-button-background-color": "#FF5200",
+                    "--liquid-button-color": "#0F172A",
+                    color: "#FFFFFF",
                   }}
                 >
-                  {remainingSecs}s
-                </div>
-                <small className="text-white-50 font-heading">Acceptance Window</small>
+                  <i className="bi bi-check-lg me-1"></i> Accept Trip (+₹{activeOffer.estimatedPayout || 65})
+                </LiquidButton>
               </div>
-            </div>
-
-            <div className="row g-3 my-2 py-3 rounded-3" style={{ background: "rgba(255,255,255,0.06)" }}>
-              <div className="col-12 col-sm-4 text-center border-end border-secondary">
-                <small className="text-white-50 d-block font-heading">Deliver To</small>
-                <strong className="text-white text-truncate d-block px-2">{activeOffer.customerAddress || "Customer Address"}</strong>
-              </div>
-              <div className="col-12 col-sm-4 text-center border-end border-secondary">
-                <small className="text-white-50 d-block font-heading">Order Value</small>
-                <strong className="text-white font-heading">₹{activeOffer.totalAmount}</strong>
-              </div>
-              <div className="col-12 col-sm-4 text-center">
-                <small className="text-white-50 d-block font-heading">Estimated Rider Earnings</small>
-                <strong className="text-warning fs-5 font-heading">₹{activeOffer.estimatedPayout || 65}</strong>
-              </div>
-            </div>
-
-            <div className="d-flex justify-content-end gap-3 mt-3">
-              <button
-                className="btn btn-outline-light rounded-pill px-4 py-2 font-heading"
-                onClick={() => handleDeclineOffer(activeOffer.orderId)}
-              >
-                Decline
-              </button>
-              <button
-                className="btn btn-crave-primary rounded-pill px-5 py-2 fw-bold font-heading shadow-md"
-                onClick={() => handleAcceptOffer(activeOffer.orderId)}
-              >
-                <i className="bi bi-check-lg me-1"></i> Accept Trip (+₹{activeOffer.estimatedPayout || 65})
-              </button>
-            </div>
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Assigned Orders Table */}
-        <div className="card shadow-xs border-0 rounded-4 overflow-hidden bg-white p-4">
+        <div
+          className="shadow-sm border rounded-4 overflow-hidden p-3 p-sm-4"
+          style={{
+            backgroundColor: "rgba(255, 255, 255, 0.92)",
+            backdropFilter: "blur(16px)",
+            WebkitBackdropFilter: "blur(16px)",
+            borderColor: "rgba(255, 82, 0, 0.14)",
+          }}
+        >
           <div className="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
             <div>
               <h5 className="fw-bold font-heading text-dark mb-0">Assigned Trips & Active Lifecycle ({orders.length})</h5>
@@ -354,10 +425,7 @@ export default function DeliveryOrders() {
           </div>
 
           {loading ? (
-            <div className="text-center py-5">
-              <div className="spinner-border text-primary" role="status" />
-              <p className="mt-2 text-muted font-heading">Retrieving trip assignments...</p>
-            </div>
+            <DishLoader phrase="LOADING TRIPS" />
           ) : orders.length === 0 ? (
             <div className="text-center py-5">
               <div className="mx-auto text-muted mb-3 p-3 bg-light rounded-circle" style={{ width: "80px", height: "80px", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -396,17 +464,29 @@ export default function DeliveryOrders() {
                       <tr key={order._id}>
                         <td className="text-muted small">{index + 1}</td>
                         <td>
-                          <div className="d-flex align-items-center">
-                            {dishImg && (
-                              <img
-                                src={dishImg}
-                                alt={dishName}
-                                className="rounded-3 shadow-xs object-fit-cover me-2"
-                                style={{ width: "42px", height: "42px" }}
-                              />
-                            )}
-                            <div>
-                              <span className="fw-bold font-heading text-dark d-block">{dishName}</span>
+                          <div className="d-flex align-items-center" style={{ minWidth: "180px" }}>
+                            <img
+                              src={
+                                dishImg ||
+                                "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&auto=format&fit=crop&q=60"
+                              }
+                              onError={(e) => {
+                                e.currentTarget.onerror = null;
+                                e.currentTarget.src =
+                                  "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200&auto=format&fit=crop&q=60";
+                              }}
+                              alt={dishName}
+                              className="rounded-3 shadow-xs object-fit-cover me-2 flex-shrink-0"
+                              style={{ width: "44px", height: "44px" }}
+                            />
+                            <div className="min-w-0">
+                              <span
+                                className="fw-bold font-heading text-dark d-block text-truncate"
+                                style={{ maxWidth: "170px" }}
+                                title={dishName}
+                              >
+                                {dishName}
+                              </span>
                               <small className="text-muted font-monospace">#{order._id.slice(-6).toUpperCase()}</small>
                             </div>
                           </div>
@@ -454,15 +534,16 @@ export default function DeliveryOrders() {
                             {deliveryState}
                           </span>
                         </td>
-                        <td className="text-end">
-                          <div className="d-flex justify-content-end flex-wrap gap-1">
+                        <td className="text-end" style={{ whiteSpace: "nowrap" }}>
+                          <div className="d-inline-flex justify-content-end align-items-center gap-2">
                             {/* Stage 1: Rider assigned -> Needs to arrive at restaurant */}
                             {deliveryState === "ASSIGNED" && (
                               <button
-                                className="btn btn-sm btn-info text-white rounded-pill px-3 fw-semibold font-heading"
+                                className="btn btn-sm btn-crave-primary rounded-pill px-3 py-1 fw-semibold font-heading d-inline-flex align-items-center gap-1"
                                 onClick={() => handleArrivedAtRestaurant(order._id)}
                               >
-                                <i className="bi bi-geo-alt me-1"></i> Arrived
+                                <i className="bi bi-geo-alt-fill"></i>
+                                <span>Arrived</span>
                               </button>
                             )}
 
@@ -470,19 +551,20 @@ export default function DeliveryOrders() {
                             {deliveryState === "ARRIVED_AT_RESTAURANT" && (
                               isFoodReady ? (
                                 <button
-                                  className="btn btn-sm btn-primary rounded-pill px-3 fw-semibold font-heading shadow-xs"
+                                  className="btn btn-sm btn-crave-primary rounded-pill px-3 py-1 fw-semibold font-heading shadow-xs d-inline-flex align-items-center gap-1"
                                   onClick={() => handleConfirmPickup(order._id)}
                                 >
-                                  <i className="bi bi-box-seam me-1"></i> Pick Up Food
+                                  <i className="bi bi-box-seam"></i>
+                                  <span>Pick Up</span>
                                 </button>
                               ) : (
-                                <button
-                                  className="btn btn-sm btn-outline-warning text-dark rounded-pill px-3 font-heading"
-                                  disabled
+                                <span
+                                  className="badge rounded-pill bg-warning bg-opacity-10 text-dark border border-warning px-3 py-2 font-heading d-inline-flex align-items-center gap-1"
                                   title="Food is still being prepared by restaurant"
                                 >
-                                  <span className="spinner-border spinner-border-sm me-1" /> Cooking...
-                                </button>
+                                  <span className="spinner-border spinner-border-sm" style={{ width: "10px", height: "10px" }} />
+                                  Cooking...
+                                </span>
                               )
                             )}
 
@@ -490,35 +572,39 @@ export default function DeliveryOrders() {
                             {(deliveryState === "OUT_FOR_DELIVERY" || deliveryState === "PICKED_UP") && (
                               <>
                                 <button
-                                  className="btn btn-sm btn-success rounded-pill px-3 fw-semibold font-heading shadow-xs"
+                                  className="btn btn-sm btn-success rounded-pill px-3 py-1 fw-semibold font-heading shadow-xs d-inline-flex align-items-center gap-1"
                                   onClick={() => {
                                     setOtpModalOrder(order);
                                     setEnteredOtp("");
                                   }}
                                 >
-                                  <i className="bi bi-check-lg me-1"></i> Handover PIN
+                                  <i className="bi bi-check-lg"></i>
+                                  <span>Handover PIN</span>
                                 </button>
                                 <button
-                                  className="btn btn-sm btn-crave-secondary rounded-pill px-2 font-heading"
+                                  className="btn btn-sm btn-crave-secondary rounded-pill px-2 py-1 font-heading d-inline-flex align-items-center gap-1"
                                   title="Broadcast simulated GPS route"
                                   onClick={() => startSimulation(order._id)}
                                 >
-                                  <i className="bi bi-broadcast text-warning me-1"></i> Demo GPS
+                                  <i className="bi bi-broadcast text-warning"></i>
+                                  <span>Demo GPS</span>
                                 </button>
                               </>
                             )}
 
                             {deliveryState === "DELIVERED" && (
-                              <span className="badge bg-success bg-opacity-10 text-success border border-success px-3 py-1 rounded-pill font-heading">
+                              <span className="badge bg-success bg-opacity-10 text-success border border-success px-3 py-2 rounded-pill font-heading">
                                 Completed
                               </span>
                             )}
 
                             <Link
                               to={`/orders/track/${order._id}`}
-                              className="btn btn-sm btn-light border rounded-pill px-3 font-heading"
+                              className="btn btn-sm btn-light border rounded-pill px-3 py-1 font-heading d-inline-flex align-items-center gap-1 text-dark"
+                              title="Open Live Route Map"
                             >
-                              <i className="bi bi-map"></i>
+                              <i className="bi bi-map text-primary"></i>
+                              <span>Map</span>
                             </Link>
                           </div>
                         </td>
@@ -597,9 +683,7 @@ export default function DeliveryOrders() {
           </div>
         </div>
       )}
-
-      <ToastContainer position="top-right" autoClose={3000} />
-      <Footer />
+<Footer />
     </div>
   );
 }

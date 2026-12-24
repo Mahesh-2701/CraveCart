@@ -1,18 +1,21 @@
 import React, { useState } from "react";
+import { motion } from "motion/react";
 import api from "../config/api";
 import { useNavigate } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
 import Footer from "../components/Footer";
 import DeliveryNavbar from "../components/DeliveryNavbar";
+import CraveCartLogo from "../components/CraveCartLogo";
+import { LiquidButton } from "../components/LiquidButton";
+import { SPRING_SNAPPY } from "../components/MotionPrimitives";
 
 export default function DeliveryPerson() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState("login"); // "login" | "signup"
+  const [activeTab, setActiveTab] = useState("login");
 
-  // Login state
   const [login, setLogin] = useState({
-    email: "",
-    password: "",
+    email: "delivery@cravecart.com",
+    password: "DeliveryPassword@123",
   });
   const [loadingLogin, setLoadingLogin] = useState(false);
 
@@ -40,7 +43,6 @@ export default function DeliveryPerson() {
       });
   };
 
-  // Signin/Registration state
   const [user, setUser] = useState({
     name: "",
     email: "",
@@ -98,108 +100,109 @@ export default function DeliveryPerson() {
       });
   };
 
+  const lightInputStyle = {
+    backgroundColor: "#F8FAFC",
+    border: "1px solid rgba(15, 23, 42, 0.12)",
+    color: "#0F172A",
+    fontSize: "0.94rem",
+  };
+
   return (
-    <div className="bg-light min-vh-100 d-flex flex-column">
+    <div className="min-vh-100 d-flex flex-column bg-transparent position-relative">
       <DeliveryNavbar />
 
-      {/* Hero Header */}
-      <section
-        className="py-5 text-white position-relative"
-        style={{
-          background: "linear-gradient(135deg, #0F172A 0%, #1E293B 100%)",
-          borderBottom: "1px solid rgba(255, 255, 255, 0.1)",
-        }}
+      <div
+        className="position-relative flex-grow-1 d-flex align-items-center px-3 pb-5"
+        style={{ paddingTop: "100px", minHeight: "100vh", zIndex: 2 }}
       >
-        <div className="container py-4 text-center">
-          <span className="badge rounded-pill bg-primary px-3 py-1 font-heading fw-bold mb-3">
-            <i className="bi bi-bicycle me-1"></i> CRAVECART DRIVER FLEET
-          </span>
-          <h1 className="display-5 fw-extrabold font-heading text-white mb-2">
-            Deliver Happiness, Earn on Your Terms
-          </h1>
-          <p className="lead text-light opacity-75 mx-auto mb-4" style={{ maxWidth: "600px" }}>
-            Accept trips near you with autonomous dispatch, earn transparent per-order payouts, and work whenever you choose.
-          </p>
-
-          {/* Tab Switcher */}
-          <div className="d-inline-flex bg-dark bg-opacity-50 p-1 rounded-pill border border-secondary border-opacity-50 shadow-md">
-            <button
-              type="button"
-              className={`btn btn-sm rounded-pill px-4 py-2 font-heading fw-semibold transition-all ${
-                activeTab === "login"
-                  ? "btn-crave-primary text-white"
-                  : "text-light opacity-75"
-              }`}
-              onClick={() => setActiveTab("login")}
-            >
-              <i className="bi bi-box-arrow-in-right me-1"></i> Driver Sign In
-            </button>
-            <button
-              type="button"
-              className={`btn btn-sm rounded-pill px-4 py-2 font-heading fw-semibold transition-all ${
-                activeTab === "signup"
-                  ? "btn-crave-primary text-white"
-                  : "text-light opacity-75"
-              }`}
-              onClick={() => setActiveTab("signup")}
-            >
-              <i className="bi bi-person-plus me-1"></i> Join as Driver Partner
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {/* Form Content */}
-      <section className="container py-5 flex-grow-1">
-        <div className="row justify-content-center">
-          <div className="col-12 col-lg-7 col-xl-6">
-            {activeTab === "login" ? (
-              <div className="card border-0 shadow-xs rounded-4 bg-white p-4 p-md-5">
-                <div className="text-center mb-4">
-                  <div className="mx-auto text-primary mb-2 p-3 bg-primary bg-opacity-10 rounded-circle d-inline-flex">
-                    <i className="bi bi-bicycle fs-2"></i>
+        <div className="container position-relative">
+          <div className="row align-items-center g-5">
+            {/* Left Column: Light Glass Driver Auth Card */}
+            <div className="col-12 col-lg-5">
+              {activeTab === "login" ? (
+                <motion.form
+                  onSubmit={sendlogin}
+                  initial={{ opacity: 0, y: 20, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={SPRING_SNAPPY}
+                  className="p-4 p-md-5 shadow-lg mx-auto"
+                  style={{
+                    maxWidth: "430px",
+                    borderRadius: "24px",
+                    backgroundColor: "rgba(255, 255, 255, 0.88)",
+                    backdropFilter: "blur(20px)",
+                    WebkitBackdropFilter: "blur(20px)",
+                    border: "1px solid rgba(255, 82, 0, 0.16)",
+                  }}
+                >
+                  <div className="d-flex align-items-center gap-2 mb-3">
+                    <span
+                      className="rounded-circle d-inline-flex align-items-center justify-content-center"
+                      style={{
+                        width: "36px",
+                        height: "36px",
+                        backgroundColor: "rgba(255, 82, 0, 0.12)",
+                        color: "#FF5200",
+                        border: "1px solid rgba(255, 82, 0, 0.24)",
+                      }}
+                    >
+                      <i className="bi bi-bicycle"></i>
+                    </span>
+                    <span className="small fw-bold text-primary text-uppercase" style={{ letterSpacing: "0.06em" }}>
+                      Driver Fleet
+                    </span>
                   </div>
-                  <h3 className="fw-bold font-heading text-dark mb-1">Driver Partner Log In</h3>
-                  <p className="text-muted small">Sign in to go online and receive live delivery requests</p>
-                </div>
 
-                <form onSubmit={sendlogin}>
+                  <h2 className="fw-bold font-heading text-dark mb-1">Partner Sign in</h2>
+                  <p className="small text-muted mb-4">
+                    New rider?{" "}
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("signup")}
+                      className="btn btn-link p-0 text-primary fw-semibold text-decoration-underline align-baseline"
+                      style={{ fontSize: "inherit" }}
+                    >
+                      Join the fleet
+                    </button>
+                  </p>
+
                   <div className="mb-3">
-                    <label className="crave-label">Fleet Email</label>
-                    <div className="crave-search-bar">
-                      <i className="bi bi-envelope"></i>
-                      <input
-                        type="email"
-                        className="crave-input"
-                        placeholder="driver@example.com"
-                        onChange={updatelogin}
-                        name="email"
-                        value={login.email}
-                        required
-                      />
-                    </div>
+                    <input
+                      type="email"
+                      className="form-control px-4 py-3 rounded-pill shadow-none"
+                      style={lightInputStyle}
+                      placeholder="Fleet email address"
+                      onChange={updatelogin}
+                      name="email"
+                      value={login.email}
+                      required
+                    />
                   </div>
 
                   <div className="mb-4">
-                    <label className="crave-label">Password</label>
-                    <div className="crave-search-bar">
-                      <i className="bi bi-lock"></i>
-                      <input
-                        type="password"
-                        className="crave-input"
-                        placeholder="••••••••"
-                        onChange={updatelogin}
-                        name="password"
-                        value={login.password}
-                        required
-                      />
-                    </div>
+                    <input
+                      type="password"
+                      className="form-control px-4 py-3 rounded-pill shadow-none"
+                      style={lightInputStyle}
+                      placeholder="Password"
+                      onChange={updatelogin}
+                      name="password"
+                      value={login.password}
+                      required
+                    />
                   </div>
 
-                  <button
+                  <LiquidButton
                     type="submit"
-                    className="btn btn-crave-primary w-100 py-3 font-heading"
+                    hoverScale={1.02}
                     disabled={loadingLogin}
+                    className="w-100 rounded-pill py-3 fw-bold shadow-sm"
+                    style={{
+                      "--liquid-button-background-color": "#FF5200",
+                      "--liquid-button-color": "#0F172A",
+                      color: "#FFFFFF",
+                      fontSize: "0.96rem",
+                    }}
                   >
                     {loadingLogin ? (
                       <span>
@@ -209,156 +212,194 @@ export default function DeliveryPerson() {
                     ) : (
                       "Go to Trips Hub"
                     )}
-                  </button>
-                </form>
-              </div>
-            ) : (
-              <div className="card border-0 shadow-xs rounded-4 bg-white p-4 p-md-5">
-                <div className="text-center mb-4">
-                  <div className="mx-auto text-primary mb-2 p-3 bg-primary bg-opacity-10 rounded-circle d-inline-flex">
-                    <i className="bi bi-person-badge fs-2"></i>
-                  </div>
-                  <h3 className="fw-bold font-heading text-dark mb-1">Driver Onboarding Form</h3>
-                  <p className="text-muted small">Submit your details to join CraveCart's express rider fleet</p>
-                </div>
+                  </LiquidButton>
+                </motion.form>
+              ) : (
+                <motion.form
+                  onSubmit={send}
+                  initial={{ opacity: 0, y: 20, scale: 0.97 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  transition={SPRING_SNAPPY}
+                  className="p-4 p-md-5 shadow-lg mx-auto"
+                  style={{
+                    maxWidth: "460px",
+                    borderRadius: "24px",
+                    backgroundColor: "rgba(255, 255, 255, 0.88)",
+                    backdropFilter: "blur(20px)",
+                    WebkitBackdropFilter: "blur(20px)",
+                    border: "1px solid rgba(255, 82, 0, 0.16)",
+                  }}
+                >
+                  <h2 className="fw-bold font-heading text-dark mb-1">Join Rider Fleet</h2>
+                  <p className="small text-muted mb-4">
+                    Already registered?{" "}
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("login")}
+                      className="btn btn-link p-0 text-primary fw-semibold text-decoration-underline align-baseline"
+                      style={{ fontSize: "inherit" }}
+                    >
+                      Sign in
+                    </button>
+                  </p>
 
-                <form onSubmit={send}>
                   <div className="row g-3">
                     <div className="col-12">
-                      <label className="crave-label">Full Name</label>
                       <input
                         type="text"
-                        className="crave-input"
-                        placeholder="e.g. Ramesh Kumar"
+                        className="form-control px-4 py-2 rounded-pill shadow-none"
+                        style={lightInputStyle}
+                        placeholder="Full name"
                         name="name"
                         value={user.name}
                         onChange={update}
                         required
                       />
                     </div>
-
-                    <div className="col-12 col-md-6">
-                      <label className="crave-label">Email Address</label>
+                    <div className="col-12 col-sm-6">
                       <input
                         type="email"
-                        className={`crave-input ${errormsg.email ? "border-danger" : ""}`}
-                        placeholder="driver@gmail.com"
+                        className={`form-control px-4 py-2 rounded-pill shadow-none ${
+                          errormsg.email ? "border-danger" : ""
+                        }`}
+                        style={lightInputStyle}
+                        placeholder="Email address"
                         name="email"
                         value={user.email}
                         onChange={update}
                         required
                       />
-                      {errormsg.email && <small className="text-danger">Invalid email format</small>}
+                      {errormsg.email && <small className="text-danger">Invalid email</small>}
                     </div>
-
-                    <div className="col-12 col-md-6">
-                      <label className="crave-label">Mobile Contact (10 digits)</label>
+                    <div className="col-12 col-sm-6">
                       <input
                         type="tel"
-                        className={`crave-input ${errormsg.phonenumber ? "border-danger" : ""}`}
-                        placeholder="9876543210"
+                        className={`form-control px-4 py-2 rounded-pill shadow-none ${
+                          errormsg.phonenumber ? "border-danger" : ""
+                        }`}
+                        style={lightInputStyle}
+                        placeholder="10-digit phone"
                         name="phonenumber"
                         value={user.phonenumber}
                         onChange={update}
                         required
                       />
-                      {errormsg.phonenumber && <small className="text-danger">Must be 10 digits</small>}
+                      {errormsg.phonenumber && <small className="text-danger">10 digits required</small>}
                     </div>
-
                     <div className="col-12">
-                      <label className="crave-label">Home Base / Operating Address</label>
                       <input
                         type="text"
-                        className="crave-input"
-                        placeholder="Street locality or city zone"
+                        className="form-control px-4 py-2 rounded-pill shadow-none"
+                        style={lightInputStyle}
+                        placeholder="Home base / operating neighborhood"
                         name="address"
                         value={user.address}
                         onChange={update}
                         required
                       />
                     </div>
-
                     <div className="col-12">
-                      <label className="crave-label">Create Password</label>
                       <input
                         type="password"
-                        className={`crave-input ${errormsg.password ? "border-danger" : ""}`}
-                        placeholder="Min 8 chars, 1 uppercase, 1 digit, 1 symbol"
+                        className={`form-control px-4 py-2 rounded-pill shadow-none ${
+                          errormsg.password ? "border-danger" : ""
+                        }`}
+                        style={lightInputStyle}
+                        placeholder="Strong password (8+ chars, upper, digit, symbol)"
                         name="password"
                         value={user.password}
                         onChange={update}
                         required
                       />
                       {errormsg.password && (
-                        <small className="text-danger">
-                          Password requires at least 8 chars, 1 uppercase, 1 digit, and 1 special symbol.
+                        <small className="text-danger d-block mt-1">
+                          Needs 8+ chars, upper, lower, digit, and symbol.
                         </small>
                       )}
                     </div>
-
-                    <div className="col-12 mt-4">
-                      <button
+                    <div className="col-12 mt-3">
+                      <LiquidButton
                         type="submit"
-                        className="btn btn-crave-primary w-100 py-3 font-heading"
+                        hoverScale={1.02}
                         disabled={loadingSignup}
+                        className="w-100 rounded-pill py-3 fw-bold shadow-sm"
+                        style={{
+                          "--liquid-button-background-color": "#FF5200",
+                          "--liquid-button-color": "#0F172A",
+                          color: "#FFFFFF",
+                          fontSize: "0.96rem",
+                        }}
                       >
                         {loadingSignup ? (
                           <span>
                             <span className="spinner-border spinner-border-sm me-2" />
-                            Registering Partner...
+                            Submitting Application...
                           </span>
                         ) : (
-                          "Submit Driver Application"
+                          "Register & Start Delivering"
                         )}
-                      </button>
+                      </LiquidButton>
                     </div>
                   </div>
-                </form>
-              </div>
-            )}
+                </motion.form>
+              )}
+            </div>
+
+            {/* Right Column: Editorial Brand & Fleet Benefits */}
+            <div className="col-12 col-lg-7 text-dark text-center text-lg-start ps-lg-5 d-none d-lg-block">
+              <motion.div
+                initial={{ opacity: 0, x: 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ duration: 0.5, delay: 0.1 }}
+              >
+                <div className="mb-3">
+                  <CraveCartLogo variant="dark" size="lg" clickable={false} />
+                </div>
+                <span
+                  className="badge rounded-pill px-3 py-2 mb-3 fw-semibold"
+                  style={{
+                    backgroundColor: "rgba(255, 82, 0, 0.1)",
+                    color: "#FF5200",
+                    border: "1px solid rgba(255, 82, 0, 0.22)",
+                  }}
+                >
+                  CRAVECART DRIVER FLEET
+                </span>
+                <h1
+                  className="fw-bold font-heading text-dark mb-3"
+                  style={{
+                    fontSize: "clamp(2.2rem, 3.8vw, 3.1rem)",
+                    letterSpacing: "-0.03em",
+                    lineHeight: 1.12,
+                  }}
+                >
+                  Deliver Happiness, <span className="text-primary">Earn on Your Terms.</span>
+                </h1>
+                <p className="lead text-muted mb-4" style={{ maxWidth: "460px" }}>
+                  Accept trips near you with autonomous dispatch, earn transparent per-order payouts, and work whenever you choose.
+                </p>
+
+                <div className="d-flex flex-wrap gap-2">
+                  {["Flexible Shifts", "Instant Payouts", "Live GPS Route Map"].map((chip) => (
+                    <span
+                      key={chip}
+                      className="badge rounded-pill px-3 py-2 fw-semibold text-dark"
+                      style={{
+                        backgroundColor: "rgba(255, 255, 255, 0.8)",
+                        border: "1px solid rgba(255, 82, 0, 0.2)",
+                      }}
+                    >
+                      ✓ {chip}
+                    </span>
+                  ))}
+                </div>
+              </motion.div>
+            </div>
           </div>
         </div>
-      </section>
+      </div>
 
-      {/* Driver Benefits Bar */}
-      <section className="bg-white py-5 border-top">
-        <div className="container">
-          <div className="row g-4 text-center">
-            <div className="col-12 col-md-4">
-              <div className="metric-icon-box bg-success bg-opacity-10 text-success mx-auto mb-3">
-                <i className="bi bi-cash-coin"></i>
-              </div>
-              <h5 className="fw-bold font-heading text-dark mb-2">Instant Trip Payouts</h5>
-              <p className="text-muted small mb-0">
-                Guaranteed base pay plus distance incentives for every completed customer drop.
-              </p>
-            </div>
-
-            <div className="col-12 col-md-4">
-              <div className="metric-icon-box bg-primary bg-opacity-10 text-primary mx-auto mb-3">
-                <i className="bi bi-clock-history"></i>
-              </div>
-              <h5 className="fw-bold font-heading text-dark mb-2">Work Flexible Shifts</h5>
-              <p className="text-muted small mb-0">
-                Log online whenever convenient; choose part-time evening runs or full-day schedules.
-              </p>
-            </div>
-
-            <div className="col-12 col-md-4">
-              <div className="metric-icon-box bg-info bg-opacity-10 text-info mx-auto mb-3">
-                <i className="bi bi-shield-check"></i>
-              </div>
-              <h5 className="fw-bold font-heading text-dark mb-2">Driver Safety & Support</h5>
-              <p className="text-muted small mb-0">
-                Secure 4-digit handover OTP verification ensures fair trip delivery completion.
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <ToastContainer position="top-right" autoClose={3000} />
       <Footer />
-    </div>
+</div>
   );
 }

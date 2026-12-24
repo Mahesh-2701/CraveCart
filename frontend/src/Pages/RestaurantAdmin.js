@@ -4,6 +4,8 @@ import Footer from "../components/Footer";
 import api, { getImageUrl } from "../config/api";
 import { ToastContainer, toast } from "react-toastify";
 import { Link } from "react-router-dom";
+import { PageTransition } from "../components/MotionPrimitives";
+import { craveConfirm, cravePrompt } from "../components/CraveDialog";
 
 export default function RestaurantAdmin() {
   const [restaurant, setRestaurant] = useState({
@@ -62,8 +64,49 @@ export default function RestaurantAdmin() {
       .catch((err) => toast.error("Error: " + (err.response?.data?.message || err.message)));
   };
 
-  const deletemenu = (id) => {
-    if (window.confirm("Are you sure you want to delete this menu item?")) {
+  const toggleDishAvailability = (item) => {
+    const nextState = item.isAvailable === false ? true : false;
+    api
+      .patch(`/restaurant/menu/${item._id}`, { isAvailable: nextState })
+      .then(() => {
+        toast.success(`${item.name} marked as ${nextState ? "Available" : "Out of Stock"}`);
+        loadMenu();
+      })
+      .catch((err) => toast.error("Error: " + (err.response?.data?.message || err.message)));
+  };
+
+  const editDishPrice = async (item) => {
+    const input = await cravePrompt({
+      title: `Update Price — ${item.name}`,
+      message: "Enter the new menu price in INR (₹).",
+      placeholder: "e.g. 249",
+      defaultValue: item.price,
+      inputType: "number",
+      confirmLabel: "Update Price",
+    });
+    if (input === null) return;
+    const newPrice = Number(input);
+    if (Number.isNaN(newPrice) || newPrice < 0) {
+      toast.error("Please enter a valid non-negative price.");
+      return;
+    }
+    api
+      .patch(`/restaurant/menu/${item._id}`, { price: newPrice })
+      .then(() => {
+        toast.success(`${item.name} price updated to ₹${newPrice}`);
+        loadMenu();
+      })
+      .catch((err) => toast.error("Error: " + (err.response?.data?.message || err.message)));
+  };
+
+  const deletemenu = async (id) => {
+    const confirmed = await craveConfirm({
+      title: "Delete Menu Item",
+      message: "Are you sure you want to permanently remove this dish from your kitchen catalog?",
+      confirmLabel: "Delete Dish",
+      tone: "danger",
+    });
+    if (confirmed) {
       api
         .delete(`/restaurant/deletemenu/${id}`)
         .then((res) => {
@@ -119,9 +162,9 @@ export default function RestaurantAdmin() {
     <div className="bg-light min-vh-100 d-flex flex-column">
       <RestaurantNavbar />
 
-      <section className="container py-4 flex-grow-1">
+      <PageTransition className="container py-4 flex-grow-1">
         {/* Restaurant Profile Overview Banner */}
-        <div className="card shadow-xs border-0 rounded-4 mb-4 bg-white p-4">
+        <div className="card shadow-xs border-0 rounded-4 mb-4 bg-white p-3 p-sm-4">
           <div className="row align-items-center g-4">
             <div className="col-12 col-md-5">
               <span className="badge rounded-pill bg-warning bg-opacity-10 text-dark border border-warning border-opacity-25 px-3 py-1 font-heading small mb-2">
@@ -142,7 +185,7 @@ export default function RestaurantAdmin() {
                   {available ? "OPEN & ACCEPTING" : "OFFLINE / CLOSED"}
                 </span>
               </div>
-              <div className="d-flex justify-content-center gap-2 mb-2">
+              <div className="d-flex flex-wrap justify-content-center gap-2 mb-2">
                 <button
                   className="btn btn-sm btn-success rounded-pill px-3 font-heading"
                   onClick={() => toggleAvailability(true)}
@@ -177,7 +220,7 @@ export default function RestaurantAdmin() {
         </div>
 
         {/* Menu Items Table */}
-        <div className="card shadow-xs border-0 rounded-4 mb-4 bg-white p-4">
+        <div className="card shadow-xs border-0 rounded-4 mb-4 bg-white p-3 p-sm-4">
           <div className="d-flex justify-content-between align-items-center mb-3">
             <div>
               <h4 className="fw-bold font-heading text-dark mb-0">Menu Management</h4>
@@ -223,16 +266,39 @@ export default function RestaurantAdmin() {
                           {item.category || "Main Course"}
                         </span>
                       </td>
-                      <td className="fw-bold font-heading text-primary">₹{item.price}</td>
-                      <td className="text-end">
+                      <td className="fw-bold font-heading text-primary">
+                        ₹{item.price}
                         <button
-                          className="btn btn-sm btn-outline-danger rounded-circle p-2 d-inline-flex align-items-center justify-content-center"
-                          style={{ width: "32px", height: "32px" }}
-                          title="Delete dish"
-                          onClick={() => deletemenu(item._id)}
+                          className="btn btn-link btn-sm text-muted p-0 ms-2"
+                          title="Edit price"
+                          onClick={() => editDishPrice(item)}
                         >
-                          <i className="bi bi-trash3"></i>
+                          <i className="bi bi-pencil-square"></i>
                         </button>
+                      </td>
+                      <td className="text-end">
+                        <div className="d-inline-flex align-items-center gap-2">
+                          <button
+                            className={`btn btn-sm rounded-pill px-2 py-1 font-heading ${
+                              item.isAvailable !== false
+                                ? "btn-outline-success"
+                                : "btn-outline-secondary"
+                            }`}
+                            style={{ fontSize: "11px" }}
+                            title="Toggle dish availability"
+                            onClick={() => toggleDishAvailability(item)}
+                          >
+                            {item.isAvailable !== false ? "In Stock" : "Out of Stock"}
+                          </button>
+                          <button
+                            className="btn btn-sm btn-outline-danger rounded-circle p-2 d-inline-flex align-items-center justify-content-center"
+                            style={{ width: "32px", height: "32px" }}
+                            title="Delete dish"
+                            onClick={() => deletemenu(item._id)}
+                          >
+                            <i className="bi bi-trash3"></i>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))
@@ -349,10 +415,8 @@ export default function RestaurantAdmin() {
             </div>
           </form>
         </div>
-      </section>
-
-      <ToastContainer position="top-right" autoClose={3000} />
-      <Footer />
+      </PageTransition>
+<Footer />
     </div>
   );
 }

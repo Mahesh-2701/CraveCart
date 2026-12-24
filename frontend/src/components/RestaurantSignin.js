@@ -1,8 +1,11 @@
 import React, { useState } from "react";
+import { motion } from "motion/react";
 import api from "../config/api";
 import { ToastContainer, toast } from "react-toastify";
+import { LiquidButton } from "./LiquidButton";
+import { SPRING_SNAPPY } from "./MotionPrimitives";
 
-export default function RestaurantSignin({ onSuccess }) {
+export default function RestaurantSignin({ onSuccess, onSwitchToLogin }) {
   const [user, setUser] = useState({
     name: "",
     email: "",
@@ -87,24 +90,54 @@ export default function RestaurantSignin({ onSuccess }) {
       });
   };
 
-  return (
-    <div className="card border-0 shadow-xs rounded-4 bg-white p-4 p-md-5">
-      <div className="text-center mb-4">
-        <div className="mx-auto text-primary mb-2 p-3 bg-primary bg-opacity-10 rounded-circle d-inline-flex">
-          <i className="bi bi-file-earmark-plus fs-2"></i>
-        </div>
-        <h3 className="fw-bold font-heading text-dark mb-1">Partner Kitchen Onboarding</h3>
-        <p className="text-muted small">Register your restaurant and begin reaching hungry local foodies</p>
-      </div>
+  const lightInputStyle = {
+    backgroundColor: "#F8FAFC",
+    border: "1px solid rgba(15, 23, 42, 0.12)",
+    color: "#0F172A",
+    fontSize: "0.9rem",
+  };
 
-      <form onSubmit={send}>
+  return (
+    <>
+      <motion.form
+        onSubmit={send}
+        initial={{ opacity: 0, y: 20, scale: 0.97 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={SPRING_SNAPPY}
+        className="p-4 p-md-5 shadow-lg mx-auto"
+        style={{
+          maxWidth: "540px",
+          borderRadius: "24px",
+          backgroundColor: "rgba(255, 255, 255, 0.88)",
+          backdropFilter: "blur(20px)",
+          WebkitBackdropFilter: "blur(20px)",
+          border: "1px solid rgba(255, 82, 0, 0.16)",
+        }}
+      >
+        <h2 className="fw-bold font-heading text-dark mb-1">Partner Onboarding</h2>
+        <p className="small text-muted mb-4">
+          Already registered?{" "}
+          {onSwitchToLogin ? (
+            <button
+              type="button"
+              onClick={onSwitchToLogin}
+              className="btn btn-link p-0 text-primary fw-semibold text-decoration-underline align-baseline"
+              style={{ fontSize: "inherit" }}
+            >
+              Sign in to Kitchen
+            </button>
+          ) : (
+            "Sign in to Kitchen"
+          )}
+        </p>
+
         <div className="row g-3">
           <div className="col-12 col-md-6">
-            <label className="crave-label">Restaurant Brand Name</label>
             <input
               type="text"
-              className="crave-input"
-              placeholder="e.g. Empire Spice Kitchen"
+              className="form-control px-4 py-2 rounded-pill shadow-none"
+              style={lightInputStyle}
+              placeholder="Restaurant brand name"
               name="name"
               value={user.name}
               onChange={update}
@@ -113,11 +146,13 @@ export default function RestaurantSignin({ onSuccess }) {
           </div>
 
           <div className="col-12 col-md-6">
-            <label className="crave-label">Business Email</label>
             <input
               type="email"
-              className={`crave-input ${errormsg.email ? "border-danger" : ""}`}
-              placeholder="partner@restaurant.com"
+              className={`form-control px-4 py-2 rounded-pill shadow-none ${
+                errormsg.email ? "border-danger" : ""
+              }`}
+              style={lightInputStyle}
+              placeholder="Business email"
               name="email"
               value={user.email}
               onChange={update}
@@ -127,10 +162,10 @@ export default function RestaurantSignin({ onSuccess }) {
           </div>
 
           <div className="col-12 col-md-6">
-            <label className="crave-label">Kitchen Banner Image</label>
             <input
               type="file"
-              className="crave-input"
+              className="form-control px-3 py-2 rounded-pill shadow-none"
+              style={lightInputStyle}
               name="image"
               accept="image/*"
               onChange={fileupdate}
@@ -139,11 +174,13 @@ export default function RestaurantSignin({ onSuccess }) {
           </div>
 
           <div className="col-12 col-md-6">
-            <label className="crave-label">Phone Contact (10 digits)</label>
             <input
               type="tel"
-              className={`crave-input ${errormsg.phonenumber ? "border-danger" : ""}`}
-              placeholder="9876543210"
+              className={`form-control px-4 py-2 rounded-pill shadow-none ${
+                errormsg.phonenumber ? "border-danger" : ""
+              }`}
+              style={lightInputStyle}
+              placeholder="10-digit phone"
               name="phonenumber"
               value={user.phonenumber}
               onChange={update}
@@ -153,10 +190,10 @@ export default function RestaurantSignin({ onSuccess }) {
           </div>
 
           <div className="col-12">
-            <label className="crave-label">Kitchen Pickup Address</label>
             <input
               type="text"
-              className="crave-input"
+              className="form-control px-4 py-2 rounded-pill shadow-none"
+              style={lightInputStyle}
               placeholder="Complete street address & locality"
               name="address"
               value={user.address}
@@ -166,11 +203,11 @@ export default function RestaurantSignin({ onSuccess }) {
           </div>
 
           <div className="col-12 col-md-6">
-            <label className="crave-label">City</label>
             <input
               type="text"
-              className="crave-input"
-              placeholder="Bangalore"
+              className="form-control px-4 py-2 rounded-pill shadow-none"
+              style={lightInputStyle}
+              placeholder="City (e.g. Bangalore)"
               name="city"
               value={user.city}
               onChange={update}
@@ -179,11 +216,13 @@ export default function RestaurantSignin({ onSuccess }) {
           </div>
 
           <div className="col-12 col-md-6">
-            <label className="crave-label">Postal Pincode</label>
             <input
               type="text"
-              className={`crave-input ${errormsg.pincode ? "border-danger" : ""}`}
-              placeholder="560001"
+              className={`form-control px-4 py-2 rounded-pill shadow-none ${
+                errormsg.pincode ? "border-danger" : ""
+              }`}
+              style={lightInputStyle}
+              placeholder="6-digit pincode"
               name="pincode"
               value={user.pincode}
               onChange={update}
@@ -193,28 +232,37 @@ export default function RestaurantSignin({ onSuccess }) {
           </div>
 
           <div className="col-12">
-            <label className="crave-label">Secure Password</label>
             <input
               type="password"
-              className={`crave-input ${errormsg.password ? "border-danger" : ""}`}
-              placeholder="Min 8 chars, 1 uppercase, 1 digit, 1 special symbol"
+              className={`form-control px-4 py-2 rounded-pill shadow-none ${
+                errormsg.password ? "border-danger" : ""
+              }`}
+              style={lightInputStyle}
+              placeholder="Strong password (8+ chars, upper, digit, symbol)"
               name="password"
               value={user.password}
               onChange={update}
               required
             />
             {errormsg.password && (
-              <small className="text-danger">
-                Password must have at least 8 characters, 1 uppercase, 1 lowercase, 1 number, and 1 special symbol.
+              <small className="text-danger d-block mt-1">
+                Password must have 8+ chars, uppercase, lowercase, number, and symbol.
               </small>
             )}
           </div>
 
-          <div className="col-12 mt-4">
-            <button
+          <div className="col-12 mt-3">
+            <LiquidButton
               type="submit"
-              className="btn btn-crave-primary w-100 py-3 font-heading"
+              hoverScale={1.02}
               disabled={loading}
+              className="w-100 rounded-pill py-3 fw-bold shadow-sm"
+              style={{
+                "--liquid-button-background-color": "#FF5200",
+                "--liquid-button-color": "#0F172A",
+                color: "#FFFFFF",
+                fontSize: "0.96rem",
+              }}
             >
               {loading ? (
                 <span>
@@ -224,12 +272,10 @@ export default function RestaurantSignin({ onSuccess }) {
               ) : (
                 "Submit Restaurant Application"
               )}
-            </button>
+            </LiquidButton>
           </div>
         </div>
-      </form>
-
-      <ToastContainer position="top-right" autoClose={3000} />
-    </div>
+      </motion.form>
+</>
   );
 }

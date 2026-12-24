@@ -1,21 +1,31 @@
 import React, { useEffect, useState } from "react";
+import { motion } from "motion/react";
 import { Link, useNavigate } from "react-router-dom";
-import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import DishLoader from "../components/DishLoader";
+import AnimatedPagination from "../components/AnimatedPagination";
 import { toast, ToastContainer } from "react-toastify";
 import api, { getSocket, getImageUrl } from "../config/api";
 import AIChatWidget from "../components/AIChatWidget";
+import { StaggerContainer, StaggerItem, SPRING_SNAPPY } from "../components/MotionPrimitives";
+import { promptAuth } from "../components/AuthPromptModal";
+import { craveConfirm } from "../components/CraveDialog";
 
 export default function Orders() {
   const navigate = useNavigate();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 8;
 
   const userId = localStorage.getItem("id");
 
   const handleReorder = (order) => {
     if (!userId) {
-      toast.error("Please sign in to reorder.");
+      promptAuth({
+        title: "Sign in to reorder",
+        message: "Log in to your CraveCart account to quickly reorder your favorite meals.",
+      });
       return;
     }
     const itemsToReorder =
@@ -32,7 +42,8 @@ export default function Orders() {
 
     Promise.all(
       itemsToReorder.map((item) =>
-        api.post(`/user/cart/${userId}`, {
+        api.post("/user/addtocart", {
+          userid: userId,
           menuid: item.menuid?._id || item.menuid,
           quantity: item.quantity || 1,
           price: item.price,
@@ -92,8 +103,6 @@ export default function Orders() {
 
   return (
     <div className="bg-light min-vh-100 d-flex flex-column">
-      <Navbar />
-
       <section className="container py-4 flex-grow-1">
         <div className="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
           <div>
@@ -110,25 +119,7 @@ export default function Orders() {
         </div>
 
         {loading ? (
-          <div className="row g-4">
-            {[1, 2, 3, 4].map((n) => (
-              <div className="col-12 col-lg-6" key={n}>
-                <div className="card border-0 shadow-xs rounded-4 p-3 bg-white">
-                  <div className="row g-0">
-                    <div className="col-4">
-                      <div className="skeleton rounded-3 h-100" style={{ minHeight: "140px" }}></div>
-                    </div>
-                    <div className="col-8 ps-3">
-                      <div className="skeleton rounded-pill mb-2" style={{ height: "20px", width: "60%" }}></div>
-                      <div className="skeleton rounded-pill mb-2" style={{ height: "14px", width: "40%" }}></div>
-                      <div className="skeleton rounded-pill mb-3" style={{ height: "14px", width: "80%" }}></div>
-                      <div className="skeleton rounded-pill" style={{ height: "30px", width: "50%" }}></div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+          <DishLoader text="Loading your order timeline..." subtext="Checking live kitchen & rider updates" />
         ) : orders.length === 0 ? (
           <div className="card shadow-xs border-0 rounded-4 text-center py-5 p-4 bg-white my-4">
             <div className="mx-auto text-muted mb-3 p-3 bg-light rounded-circle" style={{ width: "80px", height: "80px", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -145,8 +136,9 @@ export default function Orders() {
             </div>
           </div>
         ) : (
-          <div className="row g-4">
-            {orders.map((order) => {
+          <>
+            <StaggerContainer className="row g-4" stagger={0.05}>
+              {orders.slice((currentPage - 1) * pageSize, currentPage * pageSize).map((order) => {
               const isActive = ["Preparing", "Ready for Pickup", "Out for Delivery"].includes(order.status);
               const dishName = order.menuid?.name || (order.items && order.items[0]?.name) || "Food Order";
               const restaurantName = order.menuid?.restaurantid?.name || "Kitchen Partner";
@@ -155,15 +147,19 @@ export default function Orders() {
                 : "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500";
 
               return (
-                <div className="col-12 col-lg-6" key={order._id}>
-                  <div className="card border-0 shadow-xs rounded-4 overflow-hidden h-100 crave-card bg-white">
+                <StaggerItem className="col-12 col-lg-6" key={order._id}>
+                  <motion.div
+                    className="card border-0 shadow-xs rounded-4 overflow-hidden h-100 crave-card bg-white"
+                    whileHover={{ y: -4, boxShadow: "0 14px 28px -8px rgba(15, 23, 42, 0.1)" }}
+                    transition={SPRING_SNAPPY}
+                  >
                     <div className="row g-0 h-100">
                       <div className="col-sm-4 position-relative">
                         <img
                           src={orderImg}
                           className="img-fluid h-100 w-100 object-fit-cover"
                           alt={dishName}
-                          style={{ minHeight: "170px" }}
+                          style={{ minHeight: "170px", maxHeight: "220px" }}
                         />
                         {isActive && (
                           <span
@@ -178,8 +174,8 @@ export default function Orders() {
 
                       <div className="col-sm-8 d-flex flex-column justify-content-between p-3">
                         <div>
-                          <div className="d-flex justify-content-between align-items-start mb-1">
-                            <div>
+                          <div className="d-flex justify-content-between align-items-start gap-2 flex-wrap mb-1">
+                            <div style={{ minWidth: 0 }}>
                               <h5 className="fw-bold font-heading mb-0 text-dark">{dishName}</h5>
                               <small className="text-muted">{restaurantName}</small>
                             </div>
@@ -227,8 +223,15 @@ export default function Orders() {
                             {(order.status === "Placed" || order.orderStatus === "PLACED") && (
                               <button
                                 className="btn btn-sm btn-outline-danger rounded-pill px-3"
-                                onClick={() => {
-                                  if (window.confirm("Are you sure you want to cancel this order?")) {
+                                onClick={async () => {
+                                  const confirmed = await craveConfirm({
+                                    title: "Cancel Order",
+                                    message: "Are you sure you want to cancel this order?",
+                                    confirmLabel: "Yes, Cancel Order",
+                                    cancelLabel: "Keep Order",
+                                    tone: "danger",
+                                  });
+                                  if (confirmed) {
                                     api.post(`/user/order/cancel/${order._id}`)
                                       .then((res) => {
                                         toast.success(res.data.message || "Order cancelled");
@@ -264,17 +267,27 @@ export default function Orders() {
                         </div>
                       </div>
                     </div>
-                  </div>
-                </div>
+                  </motion.div>
+                </StaggerItem>
               );
             })}
-          </div>
+            </StaggerContainer>
+            <AnimatedPagination
+              currentPage={currentPage}
+              totalPages={Math.max(1, Math.ceil(orders.length / pageSize))}
+              totalItems={orders.length}
+              pageSize={pageSize}
+              onPageChange={(page) => {
+                setCurrentPage(page);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            />
+          </>
         )}
       </section>
 
       <AIChatWidget />
-      <ToastContainer position="top-right" autoClose={3000} />
-      <Footer />
+<Footer />
     </div>
   );
 }

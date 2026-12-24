@@ -7,6 +7,7 @@ function getTransporter() {
   if (transporter) return transporter;
 
   const hasSmtpConfig = Boolean(
+    process.env.NODE_ENV !== "test" &&
     process.env.SMTP_HOST &&
     process.env.SMTP_USER &&
     process.env.SMTP_PASS

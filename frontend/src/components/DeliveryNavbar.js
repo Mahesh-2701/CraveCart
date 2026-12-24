@@ -1,104 +1,195 @@
 import React, { useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { motion } from "motion/react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import CraveCartLogo from "./CraveCartLogo";
+import { SPRING_SNAPPY } from "./MotionPrimitives";
+import { LiquidButton } from "./LiquidButton";
+import { BottomNavigation } from "./BottomNavigation";
 
 const DeliveryNavbar = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const [isAuth, setIsAuth] = useState(
     Boolean(localStorage.getItem("token") && localStorage.getItem("role") === "deliveryperson")
   );
 
   return (
-    <nav
-      className="navbar navbar-expand-lg sticky-top border-bottom px-3 py-2"
-      style={{
-        backgroundColor: "rgba(255, 255, 255, 0.95)",
-        backdropFilter: "blur(14px)",
-        WebkitBackdropFilter: "blur(14px)",
-        borderColor: "var(--border-subtle)",
-        boxShadow: "0 2px 12px rgba(15, 23, 42, 0.04)",
-        zIndex: 1030,
-      }}
-    >
-      <div className="container-fluid d-flex justify-content-between align-items-center">
-        {/* Brand Logo with Delivery Partner Badge */}
-        <div className="d-flex align-items-center gap-2">
-          <CraveCartLogo size="md" clickable={true} to="/delivery/order" />
-          <span className="badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 py-1 px-2 d-none d-sm-inline-flex align-items-center gap-1 font-heading">
-            <i className="bi bi-bicycle"></i> Driver Fleet
-          </span>
-        </div>
-
-        {/* Toggler for mobile */}
-        <button
-          className="navbar-toggler border-0 shadow-none p-1 text-dark"
-          type="button"
-          data-bs-toggle="collapse"
-          data-bs-target="#deliveryNav"
-          aria-controls="deliveryNav"
-          aria-expanded="false"
-          aria-label="Toggle navigation"
+    <>
+      <div
+        className="fixed-top container"
+        style={{
+          position: "fixed",
+          top: "12px",
+          left: 0,
+          right: 0,
+          zIndex: 1030,
+          pointerEvents: "none",
+        }}
+      >
+        <motion.nav
+          initial={{ y: -18, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+          className="navbar navbar-expand-lg w-100 px-3 px-lg-4 py-2"
+          style={{
+            minHeight: "62px",
+            borderRadius: "16px",
+            backgroundColor: "rgba(255, 255, 255, 0.72)",
+            backdropFilter: "blur(18px) saturate(1.4)",
+            WebkitBackdropFilter: "blur(18px) saturate(1.4)",
+            border: "1px solid rgba(255, 82, 0, 0.16)",
+            boxShadow: "0 12px 32px -8px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85)",
+            transform: "translateZ(0)",
+            willChange: "transform",
+            pointerEvents: "auto",
+          }}
         >
-          <i className="bi bi-list fs-2 text-dark"></i>
-        </button>
+          <div className="container-fluid px-0 d-flex justify-content-between align-items-center gap-2">
+          {/* Brand Logo with Delivery Partner Badge */}
+          <div className="d-flex align-items-center gap-3">
+            <CraveCartLogo size="md" clickable to="/delivery/order" />
+            <span
+              className="badge rounded-pill py-1 px-3 d-none d-sm-inline-flex align-items-center gap-1 font-heading fw-semibold"
+              style={{
+                backgroundColor: "rgba(255, 82, 0, 0.1)",
+                color: "#FF5200",
+                border: "1px solid rgba(255, 82, 0, 0.2)",
+              }}
+            >
+              <i className="bi bi-bicycle"></i> Driver Fleet
+            </span>
+          </div>
 
-        {/* Navbar Links */}
-        <div className="collapse navbar-collapse" id="deliveryNav">
-          <ul className="navbar-nav ms-auto align-items-center gap-2 my-2 my-lg-0">
-            {!isAuth ? (
-              <>
+          {/* Toggler for mobile */}
+          <button
+            className="navbar-toggler border-0 shadow-none p-1 text-dark"
+            type="button"
+            data-bs-toggle="collapse"
+            data-bs-target="#deliveryNav"
+            aria-controls="deliveryNav"
+            aria-expanded="false"
+            aria-label="Toggle navigation"
+          >
+            <i className="bi bi-list fs-2 text-dark"></i>
+          </button>
+
+          {/* Navbar Links */}
+          <div className="collapse navbar-collapse" id="deliveryNav">
+            <ul className="navbar-nav mx-auto align-items-center gap-2 my-2 my-lg-0">
+              {isAuth ? (
+                <>
+                  {[
+                    { to: "/delivery/order", label: "Live Trips", icon: "bi-box-seam" },
+                    { to: "/delivery/view", label: "Partner Profile", icon: "bi-person-badge" },
+                  ].map((item) => {
+                    const isActive = location.pathname === item.to;
+                    return (
+                      <li className="nav-item" key={item.to}>
+                        <Link
+                          to={item.to}
+                          className="nav-link px-3 py-2 d-inline-flex align-items-center gap-2 text-decoration-none"
+                          style={{
+                            color: isActive ? "#FF5200" : "#475569",
+                            fontWeight: 600,
+                            fontSize: "0.94rem",
+                            transition: "color 0.2s ease",
+                          }}
+                        >
+                          <motion.span
+                            animate={{ scale: isActive ? 1.1 : 1 }}
+                            whileHover={{ scale: isActive ? 1.1 : 1.04, y: -1 }}
+                            whileTap={{ scale: 0.96 }}
+                            transition={SPRING_SNAPPY}
+                            className="d-inline-flex align-items-center gap-2"
+                          >
+                            <i className={`bi ${item.icon}`}></i>
+                            <span>{item.label}</span>
+                          </motion.span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </>
+              ) : (
                 <li className="nav-item">
                   <Link
-                    to="/delivery"
-                    className="btn btn-sm btn-crave-secondary rounded-pill px-4"
+                    to="/"
+                    className="nav-link px-3 py-2 d-inline-flex align-items-center gap-2 text-decoration-none"
+                    style={{ color: "#475569", fontWeight: 600, fontSize: "0.94rem" }}
                   >
-                    Partner Log In
+                    <i className="bi bi-house-door"></i>
+                    <span>Customer Home</span>
                   </Link>
                 </li>
-              </>
-            ) : (
-              <>
-                <li className="nav-item">
-                  <Link
-                    to="/delivery/order"
-                    className={`nav-link fw-semibold px-3 py-2 rounded-pill transition-all d-flex align-items-center gap-1 ${
-                      location.pathname === "/delivery/order"
-                        ? "text-primary bg-light"
-                        : "text-secondary"
-                    }`}
-                  >
-                    <i className="bi bi-box-seam"></i> Live Trips
-                  </Link>
-                </li>
-                <li className="nav-item">
-                  <Link
-                    to="/delivery/view"
-                    className={`nav-link fw-semibold px-3 py-2 rounded-pill transition-all d-flex align-items-center gap-1 ${
-                      location.pathname === "/delivery/view"
-                        ? "text-primary bg-light"
-                        : "text-secondary"
-                    }`}
-                  >
-                    <i className="bi bi-person-badge"></i> Partner Profile
-                  </Link>
-                </li>
-                <li className="nav-item ms-lg-2">
-                  <Link
-                    className="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 d-inline-flex align-items-center gap-1 fw-semibold"
-                    to="/delivery/logout"
-                    onClick={() => {
-                      setIsAuth(false);
+              )}
+            </ul>
+
+            <div className="d-flex align-items-center gap-2 pt-2 pt-lg-0">
+              {!isAuth ? (
+                <>
+                  <LiquidButton
+                    hoverScale={1.03}
+                    onClick={() => navigate("/")}
+                    className="btn-sm rounded-pill px-3 py-2"
+                    style={{
+                      "--liquid-button-background-color": "#FFFFFF",
+                      "--liquid-button-color": "#FF5200",
+                      border: "1px solid rgba(255, 82, 0, 0.22)",
+                      color: "#0F172A",
                     }}
                   >
-                    <i className="bi bi-box-arrow-right"></i> Sign Out
-                  </Link>
-                </li>
-              </>
-            )}
-          </ul>
+                    Explore Food
+                  </LiquidButton>
+                  <LiquidButton
+                    hoverScale={1.03}
+                    onClick={() => navigate("/delivery")}
+                    className="btn-sm rounded-pill px-4 py-2 shadow-xs"
+                    style={{
+                      "--liquid-button-background-color": "#FF5200",
+                      "--liquid-button-color": "#E04800",
+                      color: "#FFFFFF",
+                      border: "1px solid rgba(255, 82, 0, 0.35)",
+                    }}
+                  >
+                    Partner Log In
+                  </LiquidButton>
+                </>
+              ) : (
+                <LiquidButton
+                  hoverScale={1.03}
+                  onClick={() => {
+                    setIsAuth(false);
+                    navigate("/delivery/logout");
+                  }}
+                  className="btn-sm rounded-pill px-4 py-2 crave-liquid-danger"
+                  style={{
+                    "--liquid-button-background-color": "#FFFFFF",
+                    "--liquid-button-color": "#EF4444",
+                    border: "1px solid rgba(239, 68, 68, 0.35)",
+                  }}
+                >
+                  <i className="bi bi-box-arrow-right me-1"></i> Sign Out
+                </LiquidButton>
+              )}
+            </div>
+          </div>
         </div>
+        </motion.nav>
       </div>
-    </nav>
+
+      {isAuth && (
+        <BottomNavigation
+          className="d-lg-none"
+          scrollBehavior="minimize"
+          activeValue={location.pathname === "/delivery/view" ? "profile" : "trips"}
+          items={[
+            { value: "trips", href: "/delivery/order", label: "Trips", icon: "bi-box-seam" },
+            { value: "profile", href: "/delivery/view", label: "Profile", icon: "bi-person-badge" },
+            { value: "home", href: "/", label: "Site", icon: "bi-house-door-fill" },
+          ]}
+        />
+      )}
+    </>
   );
 };
 

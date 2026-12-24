@@ -1,9 +1,12 @@
 import React from "react";
+import { motion } from "motion/react";
 import { Link } from "react-router-dom";
 import { getImageUrl } from "../config/api";
+import { SPRING_SNAPPY } from "./MotionPrimitives";
 
 export default function CardRestaurant(props) {
   const {
+    id,
     name,
     image,
     address,
@@ -14,13 +17,18 @@ export default function CardRestaurant(props) {
   } = props;
 
   return (
-    <div className="card crave-card h-100 shadow-xs border-0 position-relative">
+    <motion.div
+      className="card crave-card h-100 shadow-xs border-0 position-relative"
+      whileHover={{ y: -6, boxShadow: "0 16px 32px -8px rgba(15, 23, 42, 0.12)" }}
+      transition={SPRING_SNAPPY}
+    >
       <div className="position-relative" style={{ height: "190px", overflow: "hidden" }}>
-        <img
+        <motion.img
           src={getImageUrl(image, "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=500")}
           className="w-100 h-100 object-fit-cover"
           alt={name}
-          style={{ transition: "transform 0.4s ease" }}
+          whileHover={{ scale: 1.06 }}
+          transition={{ duration: 0.35 }}
           loading="lazy"
         />
 
@@ -65,13 +73,13 @@ export default function CardRestaurant(props) {
             <span>~{deliveryTimeMinutes} mins</span>
           </span>
           <Link
-            to={`/foods?search=${encodeURIComponent(name)}`}
+            to={id ? `/foods?restaurantId=${encodeURIComponent(id)}&restaurantName=${encodeURIComponent(name)}` : `/foods?search=${encodeURIComponent(name)}`}
             className="btn btn-sm btn-crave-secondary rounded-pill px-3 fw-semibold text-primary"
           >
             Explore Menu
           </Link>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }

@@ -2,7 +2,7 @@ const express = require("express");
 const deliverySchema = require("../../Models/Deliveryperson");
 const orderSchema = require("../../Models/OrderSchema");
 const { signToken } = require("../../config/auth.config");
-const { authenticate, authorizeRoles } = require("../../middleware/auth.middleware");
+const { authenticate, authorizeRoles, enforceOwnership } = require("../../middleware/auth.middleware");
 const { startDeliverySimulation, stopDeliverySimulation } = require("../../services/socket.service");
 const { sendStatusUpdate } = require("../../services/email.service");
 const {
@@ -79,7 +79,7 @@ deliveryroute.post("/login", async (req, res) => {
 /**
  * Display Delivery Person Profile
  */
-deliveryroute.get("/view/:id", authenticate, async (req, res) => {
+deliveryroute.get("/view/:id", authenticate, authorizeRoles("deliveryperson", "admin"), enforceOwnership("id"), async (req, res) => {
   const delpersonid = req.params.id;
 
   try {
@@ -92,14 +92,22 @@ deliveryroute.get("/view/:id", authenticate, async (req, res) => {
 });
 
 /**
- * Update Delivery Person Profile
+ * Update Delivery Person Profile (Whitelisted fields prevent tampering)
  */
-deliveryroute.put("/update/:id", authenticate, async (req, res) => {
-  const delperson = { ...req.body };
+deliveryroute.put("/update/:id", authenticate, authorizeRoles("deliveryperson", "admin"), enforceOwnership("id"), async (req, res) => {
   const delpersonid = req.params.id;
+  const allowedFields = ["name", "phonenumber", "address", "vehicleType"];
+  const delperson = {};
+  for (const field of allowedFields) {
+    if (req.body[field] !== undefined) delperson[field] = req.body[field];
+  }
+  if (typeof req.body.password === "string" && req.body.password.trim().length > 0) {
+    const bcrypt = require("bcryptjs");
+    delperson.password = await bcrypt.hash(req.body.password.trim(), 10);
+  }
 
   try {
-    await deliverySchema.findByIdAndUpdate(delpersonid, { ...delperson });
+    await deliverySchema.findByIdAndUpdate(delpersonid, delperson, { runValidators: true });
     return res.status(200).json({ message: "Update Success Please Login to Continue" });
   } catch (err) {
     return res.status(500).json({ message: "Error Try Again Later : " + err.message });
@@ -109,7 +117,7 @@ deliveryroute.put("/update/:id", authenticate, async (req, res) => {
 /**
  * Toggle Delivery Partner Availability
  */
-deliveryroute.patch("/availability/:id", authenticate, async (req, res) => {
+deliveryroute.patch("/availability/:id", authenticate, authorizeRoles("deliveryperson", "admin"), enforceOwnership("id"), async (req, res) => {
   const delpersonid = req.params.id;
   const { isAvailable } = req.body;
 
@@ -137,7 +145,7 @@ deliveryroute.patch("/availability/:id", authenticate, async (req, res) => {
 /**
  * Assigned Order History for Delivery Partner
  */
-deliveryroute.get("/order/:id", authenticate, async (req, res) => {
+deliveryroute.get("/order/:id", authenticate, authorizeRoles("deliveryperson", "admin"), enforceOwnership("id"), async (req, res) => {
   const deliverypersonid = req.params.id;
 
   try {
@@ -157,7 +165,7 @@ deliveryroute.get("/order/:id", authenticate, async (req, res) => {
 /**
  * Get Active Incoming Delivery Offer for Partner
  */
-deliveryroute.get("/offers/:partnerId", authenticate, async (req, res) => {
+deliveryroute.get("/offers/:partnerId", authenticate, authorizeRoles("deliveryperson", "admin"), enforceOwnership("partnerId"), async (req, res) => {
   const { partnerId } = req.params;
 
   try {
@@ -173,6 +181,7 @@ deliveryroute.get("/offers/:partnerId", authenticate, async (req, res) => {
         "deliveryOffer.offerState": "PENDING",
         "deliveryOffer.offerExpiresAt": { $gt: new Date() },
       })
+      .sort({ createdAt: -1 })
       .populate("restaurantId", "name address coordinates")
       .populate({ path: "menuid", populate: { path: "restaurantid" } });
 
@@ -210,7 +219,7 @@ deliveryroute.get("/offers/:partnerId", authenticate, async (req, res) => {
 /**
  * Accept Delivery Offer
  */
-deliveryroute.post("/offers/:orderId/accept", authenticate, async (req, res) => {
+deliveryroute.post("/offers/:orderId/accept", authenticate, authorizeRoles("deliveryperson", "admin"), async (req, res) => {
   const { orderId } = req.params;
   const partnerId = req.user?.id || req.user?._id || req.body?.deliveryPartnerId;
 
@@ -233,7 +242,7 @@ deliveryroute.post("/offers/:orderId/accept", authenticate, async (req, res) => 
 /**
  * Decline Delivery Offer
  */
-deliveryroute.post("/offers/:orderId/decline", authenticate, async (req, res) => {
+deliveryroute.post("/offers/:orderId/decline", authenticate, authorizeRoles("deliveryperson", "admin"), async (req, res) => {
   const { orderId } = req.params;
   const partnerId = req.user?.id || req.user?._id || req.body?.deliveryPartnerId;
   const { reason = "Declined by rider" } = req.body;
@@ -249,7 +258,7 @@ deliveryroute.post("/offers/:orderId/decline", authenticate, async (req, res) =>
 /**
  * Partner Arrived at Restaurant
  */
-deliveryroute.post("/order/:orderId/arrived", authenticate, async (req, res) => {
+deliveryroute.post("/order/:orderId/arrived", authenticate, authorizeRoles("deliveryperson", "admin"), async (req, res) => {
   const { orderId } = req.params;
   const partnerId = req.user?.id || req.user?._id || req.body?.deliveryPartnerId;
 
@@ -265,7 +274,7 @@ deliveryroute.post("/order/:orderId/arrived", authenticate, async (req, res) => 
 /**
  * Confirm Food Pickup
  */
-deliveryroute.post("/order/:orderId/pickup", authenticate, async (req, res) => {
+deliveryroute.post("/order/:orderId/pickup", authenticate, authorizeRoles("deliveryperson", "admin"), async (req, res) => {
   const { orderId } = req.params;
   const partnerId = req.user?.id || req.user?._id || req.body?.deliveryPartnerId;
 
@@ -281,7 +290,7 @@ deliveryroute.post("/order/:orderId/pickup", authenticate, async (req, res) => {
 /**
  * Confirm Delivery Completion (with optional customer OTP verification)
  */
-deliveryroute.post("/order/:orderId/complete", authenticate, async (req, res) => {
+deliveryroute.post("/order/:orderId/complete", authenticate, authorizeRoles("deliveryperson", "admin"), async (req, res) => {
   const { orderId } = req.params;
   const partnerId = req.user?.id || req.user?._id || req.body?.deliveryPartnerId;
   const { otp } = req.body;
@@ -298,7 +307,7 @@ deliveryroute.post("/order/:orderId/complete", authenticate, async (req, res) =>
 /**
  * Live GPS Location Broadcast from Delivery Partner
  */
-deliveryroute.post("/location", authenticate, async (req, res) => {
+deliveryroute.post("/location", authenticate, authorizeRoles("deliveryperson", "admin"), async (req, res) => {
   const partnerId = req.user.id;
   const { lat, lng, speed = 0, heading = 0 } = req.body;
 
@@ -364,7 +373,7 @@ deliveryroute.post("/dispatch/:orderId", authenticate, async (req, res) => {
 /**
  * Legacy Status Endpoint (Mapped safely to new lifecycle)
  */
-deliveryroute.patch("/order/status/:orderId", authenticate, async (req, res) => {
+deliveryroute.patch("/order/status/:orderId", authenticate, authorizeRoles("deliveryperson", "admin"), async (req, res) => {
   const { orderId } = req.params;
   const { status, otp } = req.body;
   const partnerId = req.user.id;

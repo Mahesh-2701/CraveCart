@@ -1,9 +1,12 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import ReactDOM from 'react-dom/client';
+import { MotionConfig } from 'motion/react';
 import './index.css';
+import 'react-toastify/dist/ReactToastify.css';
+import { ToastContainer } from 'react-toastify';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import LoginPage from './Pages/LoginPage';
 import SigninPage from './Pages/SigninPage';
 import Restaraunts from './Pages/Restaraunts';
@@ -27,10 +30,88 @@ import DeliveryOrders from './Pages/DeliveryOrders';
 import AdminLogin from './Pages/AdminLogin';
 import AdminDashboard from './Pages/AdminDashboard';
 import ProtectedRouteAdmin from './Pages/ProductedRouteAdmin';
+import NotFound from './Pages/NotFound';
+import Navbar from './components/Navbar';
+import AuthPromptModal from './components/AuthPromptModal';
+import FlyToCartOverlay from './components/FlyToCartOverlay';
+import CookieConsent from './components/CookieConsent';
+import CraveDialog from './components/CraveDialog';
+import { TopographyBackground } from './components/TopographyBackground';
+
+function ScrollToTop() {
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+  }, [pathname, search]);
+  return null;
+}
+
+function GlobalTopography() {
+  const location = useLocation();
+  const isHome = location.pathname === "/";
+  return (
+    <TopographyBackground
+      unifiedFixed
+      fullProminence={isHome}
+      lineColor="rgba(255, 82, 0, 0.85)"
+      levels={16}
+      speed={1.0}
+      scale={1.05}
+      peak={1.3}
+      interactive
+      style={{
+        position: "fixed",
+        inset: 0,
+        width: "100vw",
+        height: "100vh",
+        zIndex: 1,
+        pointerEvents: "none",
+      }}
+    />
+  );
+}
+
+function PersistentCustomerNavbar() {
+  const { pathname } = useLocation();
+  const customerRoutes = new Set([
+    "/",
+    "/login",
+    "/user/login",
+    "/signup",
+    "/user/signup",
+    "/restaurants",
+    "/foods",
+    "/user/update",
+    "/user/cart",
+    "/user/orders",
+  ]);
+  const showNavbar = customerRoutes.has(pathname) || pathname.startsWith("/orders/track/");
+  return showNavbar ? <Navbar /> : null;
+}
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
-  <Router>
+  <MotionConfig reducedMotion="user">
+    <Router>
+      <ScrollToTop />
+      <GlobalTopography />
+      <PersistentCustomerNavbar />
+      <AuthPromptModal />
+      <FlyToCartOverlay />
+      <CookieConsent />
+      <CraveDialog />
+      <ToastContainer
+        position="bottom-right"
+        autoClose={3200}
+        limit={4}
+        hideProgressBar={false}
+        newestOnTop
+        closeOnClick
+        pauseOnFocusLoss={false}
+        draggable
+        pauseOnHover
+        theme="light"
+      />
     <Routes>
       {/* Public Customer Routes */}
       <Route exact path="/" element={<App />} />
@@ -74,8 +155,12 @@ root.render(
       <Route element={<ProtectedRouteAdmin />}>
         <Route exact path="/admin/dashboard" element={<AdminDashboard />} />
       </Route>
+
+      {/* 404 Fallback */}
+      <Route path="*" element={<NotFound />} />
     </Routes>
   </Router>
+  </MotionConfig>
 );
 
 reportWebVitals();

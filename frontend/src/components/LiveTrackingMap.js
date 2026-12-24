@@ -645,8 +645,8 @@ const LiveTrackingMap = ({
         className="position-relative"
         style={{
           width: "100%",
-          height: "460px",
-          minHeight: "460px",
+          height: "clamp(280px, 48vh, 460px)",
+          minHeight: "280px",
           backgroundColor: "#0F172A",
           overflow: "hidden",
         }}
@@ -657,7 +657,7 @@ const LiveTrackingMap = ({
             style={{
               width: "100%",
               height: "100%",
-              minHeight: "460px",
+              minHeight: "280px",
               position: "absolute",
               top: 0,
               left: 0,

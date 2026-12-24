@@ -5,7 +5,7 @@ const restSchema = require("../../Models/RestaurantSchema");
 const menuSchema = require("../../Models/Menuitems");
 const orderSchema = require("../../Models/OrderSchema");
 const { signToken } = require("../../config/auth.config");
-const { authenticate, authorizeRoles } = require("../../middleware/auth.middleware");
+const { authenticate, authorizeRoles, enforceOwnership } = require("../../middleware/auth.middleware");
 const { sendStatusUpdate } = require("../../services/email.service");
 const { dispatchNextCandidate } = require("../../services/delivery.service");
 
@@ -116,19 +116,21 @@ restRoute.get("/details/:id", authenticate, async (req, res) => {
 /**
  * Menu Item Upload
  */
-restRoute.post("/menuupload", authenticate, upload.single("image"), async (req, res) => {
+restRoute.post("/menuupload", authenticate, authorizeRoles("restaurant", "admin"), upload.single("image"), async (req, res) => {
   let menu = { ...req.body };
   let menuimage = req.file ? "/uploads/restaurants/" + req.file.filename : "/uploads/restaurants/default-food.jpg";
+  const ownerId = req.user.role === "admin" ? (req.body.restaurantid || req.user.id) : req.user.id;
 
   try {
     await menuSchema.create({
       ...menu,
+      restaurantid: ownerId,
       image: menuimage,
       isVeg: req.body.isVeg === "true" || req.body.isVeg === true,
       price: Number(req.body.price),
     });
 
-    const result = await menuSchema.find().populate("restaurantid");
+    const result = await menuSchema.find({ isAvailable: { $ne: false } }).populate("restaurantid");
     result.sort((a, b) => {
       const aActive = Boolean(a.restaurantid && a.restaurantid.isactive);
       const bActive = Boolean(b.restaurantid && b.restaurantid.isactive);
@@ -146,9 +148,43 @@ restRoute.post("/menuupload", authenticate, upload.single("image"), async (req, 
 });
 
 /**
+ * Update Menu Item (Edit details or toggle availability)
+ */
+restRoute.patch("/menu/:id", authenticate, authorizeRoles("restaurant", "admin"), async (req, res) => {
+  const menuId = req.params.id;
+  try {
+    const item = await menuSchema.findById(menuId);
+    if (!item) return res.status(404).json({ message: "Menu item not found." });
+
+    if (req.user.role !== "admin" && item.restaurantid.toString() !== req.user.id.toString()) {
+      return res.status(403).json({ message: "Forbidden: You do not own this menu item." });
+    }
+
+    const allowed = ["name", "description", "category", "cuisine"];
+    for (const field of allowed) {
+      if (req.body[field] !== undefined) item[field] = req.body[field];
+    }
+    if (req.body.price !== undefined) item.price = Number(req.body.price);
+    if (req.body.isVeg !== undefined) item.isVeg = req.body.isVeg === "true" || req.body.isVeg === true;
+    if (req.body.isAvailable !== undefined) item.isAvailable = req.body.isAvailable === "true" || req.body.isAvailable === true;
+
+    await item.save();
+
+    const result = await menuSchema.find({ isAvailable: { $ne: false } }).populate("restaurantid");
+    if (req.io) {
+      req.io.emit("foodsData", result);
+    }
+
+    return res.status(200).json({ message: "Menu item updated", item });
+  } catch (err) {
+    return res.status(400).json({ message: "Failed to update menu item: " + err.message });
+  }
+});
+
+/**
  * Menu Items Display for Restaurant
  */
-restRoute.get("/menudisplay/:id", authenticate, async (req, res) => {
+restRoute.get("/menudisplay/:id", authenticate, authorizeRoles("restaurant", "admin"), enforceOwnership("id"), async (req, res) => {
   const restaurantid = req.params.id;
 
   try {
@@ -162,12 +198,18 @@ restRoute.get("/menudisplay/:id", authenticate, async (req, res) => {
 /**
  * Delete Menu Item
  */
-restRoute.delete("/deletemenu/:id", authenticate, async (req, res) => {
+restRoute.delete("/deletemenu/:id", authenticate, authorizeRoles("restaurant", "admin"), async (req, res) => {
   const deleteid = req.params.id;
 
   try {
+    const item = await menuSchema.findById(deleteid);
+    if (!item) return res.status(404).json({ message: "Menu item not found." });
+    if (req.user.role !== "admin" && item.restaurantid.toString() !== req.user.id.toString()) {
+      return res.status(403).json({ message: "Forbidden: You do not own this menu item." });
+    }
+
     await menuSchema.deleteOne({ _id: deleteid });
-    const result = await menuSchema.find().populate("restaurantid");
+    const result = await menuSchema.find({ isAvailable: { $ne: false } }).populate("restaurantid");
     if (req.io) {
       req.io.emit("foodsData", result);
     }
@@ -180,7 +222,7 @@ restRoute.delete("/deletemenu/:id", authenticate, async (req, res) => {
 /**
  * Display Orders for Restaurant
  */
-restRoute.get("/order/:id", authenticate, async (req, res) => {
+restRoute.get("/order/:id", authenticate, authorizeRoles("restaurant", "admin"), enforceOwnership("id"), async (req, res) => {
   const restaurantid = req.params.id;
 
   try {
@@ -209,12 +251,17 @@ restRoute.get("/order/:id", authenticate, async (req, res) => {
  * Restaurant Action 1: Accept Order
  * Transitions order to ACCEPTED/PREPARING and triggers Delivery Candidate Discovery!
  */
-restRoute.post("/order/:id/accept", authenticate, async (req, res) => {
+restRoute.post("/order/:id/accept", authenticate, authorizeRoles("restaurant", "admin"), async (req, res) => {
   const orderId = req.params.id;
 
   try {
-    const order = await orderSchema.findById(orderId).populate("userid", "-password");
+    const order = await orderSchema.findById(orderId).populate("userid", "-password").populate("menuid", "restaurantid");
     if (!order) return res.status(404).json({ message: "Order not found." });
+
+    const orderRestId = order.restaurantId?._id || order.restaurantId || order.menuid?.restaurantid;
+    if (req.user.role !== "admin" && orderRestId && orderRestId.toString() !== req.user.id.toString()) {
+      return res.status(403).json({ message: "Forbidden: This order belongs to another restaurant." });
+    }
 
     if (["CANCELLED", "REJECTED", "DELIVERED"].includes(order.orderStatus)) {
       return res.status(400).json({ message: `Cannot accept order in terminal status: ${order.orderStatus}` });
@@ -266,13 +313,18 @@ restRoute.post("/order/:id/accept", authenticate, async (req, res) => {
 /**
  * Restaurant Action 2: Reject Order
  */
-restRoute.post("/order/:id/reject", authenticate, async (req, res) => {
+restRoute.post("/order/:id/reject", authenticate, authorizeRoles("restaurant", "admin"), async (req, res) => {
   const orderId = req.params.id;
   const reason = req.body.reason || "Restaurant unable to fulfill order at this time";
 
   try {
-    const order = await orderSchema.findById(orderId);
+    const order = await orderSchema.findById(orderId).populate("menuid", "restaurantid");
     if (!order) return res.status(404).json({ message: "Order not found." });
+
+    const orderRestId = order.restaurantId?._id || order.restaurantId || order.menuid?.restaurantid;
+    if (req.user.role !== "admin" && orderRestId && orderRestId.toString() !== req.user.id.toString()) {
+      return res.status(403).json({ message: "Forbidden: This order belongs to another restaurant." });
+    }
 
     if (["DELIVERED", "PICKED_UP", "CANCELLED"].includes(order.orderStatus)) {
       return res.status(400).json({ message: `Cannot reject order in status: ${order.orderStatus}` });
@@ -314,12 +366,17 @@ restRoute.post("/order/:id/reject", authenticate, async (req, res) => {
 /**
  * Restaurant Action 3: Mark Food Ready for Pickup
  */
-restRoute.post("/order/:id/ready", authenticate, async (req, res) => {
+restRoute.post("/order/:id/ready", authenticate, authorizeRoles("restaurant", "admin"), async (req, res) => {
   const orderId = req.params.id;
 
   try {
-    const order = await orderSchema.findById(orderId);
+    const order = await orderSchema.findById(orderId).populate("menuid", "restaurantid");
     if (!order) return res.status(404).json({ message: "Order not found." });
+
+    const orderRestId = order.restaurantId?._id || order.restaurantId || order.menuid?.restaurantid;
+    if (req.user.role !== "admin" && orderRestId && orderRestId.toString() !== req.user.id.toString()) {
+      return res.status(403).json({ message: "Forbidden: This order belongs to another restaurant." });
+    }
 
     if (["CANCELLED", "REJECTED", "DELIVERED", "PICKED_UP"].includes(order.orderStatus)) {
       return res.status(400).json({ message: `Cannot mark food ready when status is: ${order.orderStatus}` });
@@ -362,7 +419,7 @@ restRoute.post("/order/:id/ready", authenticate, async (req, res) => {
 /**
  * Restaurant Action: Retry Delivery Partner Dispatch
  */
-restRoute.post("/order/:id/retry-dispatch", authenticate, async (req, res) => {
+restRoute.post("/order/:id/retry-dispatch", authenticate, authorizeRoles("restaurant", "admin"), async (req, res) => {
   const orderId = req.params.id;
   try {
     const result = await dispatchNextCandidate(orderId, req.io);
@@ -376,7 +433,7 @@ restRoute.post("/order/:id/retry-dispatch", authenticate, async (req, res) => {
  * Legacy Status Change Endpoint with Strict Role Validation
  * Prevents restaurants from hijacking delivery partner's status transitions!
  */
-restRoute.patch("/order/statuschange/:id", authenticate, async (req, res) => {
+restRoute.patch("/order/statuschange/:id", authenticate, authorizeRoles("restaurant", "admin"), async (req, res) => {
   const orderid = req.params.id;
   const newStatus = req.body.status;
 
@@ -437,7 +494,7 @@ restRoute.patch("/order/statuschange/:id", authenticate, async (req, res) => {
 /**
  * Restaurant Availability Toggle
  */
-restRoute.patch("/availability/:id", authenticate, async (req, res) => {
+restRoute.patch("/availability/:id", authenticate, authorizeRoles("restaurant", "admin"), enforceOwnership("id"), async (req, res) => {
   const restaurantid = req.params.id;
 
   try {

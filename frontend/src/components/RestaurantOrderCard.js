@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import api, { getImageUrl } from "../config/api";
 import { toast } from "react-toastify";
+import { cravePrompt } from "./CraveDialog";
 
 export default function RestaurantOrderCard({ index, order, onRefresh }) {
   const [loadingAction, setLoadingAction] = useState(false);
@@ -23,9 +24,16 @@ export default function RestaurantOrderCard({ index, order, onRefresh }) {
       .finally(() => setLoadingAction(false));
   };
 
-  const handleReject = () => {
-    const reason = window.prompt("Reason for rejecting order:", "Kitchen busy / Items out of stock");
-    if (!reason) return;
+  const handleReject = async () => {
+    const reason = await cravePrompt({
+      title: "Reject Kitchen Order",
+      message: "Provide a brief reason for rejecting this order. The customer will be notified automatically.",
+      placeholder: "Kitchen busy / Items out of stock",
+      defaultValue: "Kitchen busy / Items out of stock",
+      confirmLabel: "Reject Order",
+      tone: "danger",
+    });
+    if (!reason || !reason.trim()) return;
 
     setLoadingAction(true);
     api

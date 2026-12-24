@@ -9,7 +9,10 @@ const userSchema = new mongoose.Schema( {
     address : String,
     city : String,
     pincode : { type : Number },
-    role:{type:String,default:"user"}
+    role:{type:String,default:"user"},
+    authProvider: { type: String, enum: ["local", "google", "github"], default: "local" },
+    providerId: { type: String, default: null },
+    avatar: { type: String, default: null }
 })
 
 userSchema.pre("save",async function(next){

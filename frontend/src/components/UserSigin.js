@@ -1,8 +1,12 @@
 import React, { useState } from "react";
+import { motion } from "motion/react";
 import api from "../config/api";
 import { Link, useNavigate } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
 import CraveCartLogo from "./CraveCartLogo";
+import OAuthButtons from "./OAuthButtons";
+import { LiquidButton } from "./LiquidButton";
+import { SPRING_SNAPPY } from "./MotionPrimitives";
 
 export default function UserSigin() {
   const navigate = useNavigate();
@@ -73,150 +77,184 @@ export default function UserSigin() {
       });
   };
 
+  const lightInputStyle = {
+    backgroundColor: "#F8FAFC",
+    border: "1px solid rgba(15, 23, 42, 0.12)",
+    color: "#0F172A",
+    height: "44px",
+  };
+
   return (
     <div
-      className="d-flex align-items-center justify-content-center min-vh-100 py-5 px-3"
-      style={{
-        background: "linear-gradient(180deg, #FFF6F2 0%, #F8FAFC 100%)",
-      }}
+      className="position-relative min-vh-100 d-flex align-items-center px-3 pb-5 bg-transparent"
+      style={{ paddingTop: "96px", zIndex: 2 }}
     >
-      <div className="w-100" style={{ maxWidth: "560px" }}>
-        <div className="text-center mb-4">
-          <CraveCartLogo size="lg" />
-        </div>
+      <div className="container position-relative">
+        <div className="row align-items-center g-4 g-lg-5">
+          {/* Left Frosted Light Glass Sign-Up Card */}
+          <div className="col-12 col-lg-6">
+            <motion.form
+              onSubmit={send}
+              initial={{ opacity: 0, y: 24, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={SPRING_SNAPPY}
+              className="p-3 p-sm-4 p-md-5 shadow-lg mx-auto"
+              style={{
+                maxWidth: "520px",
+                borderRadius: "24px",
+                backgroundColor: "rgba(255, 255, 255, 0.88)",
+                backdropFilter: "blur(20px)",
+                WebkitBackdropFilter: "blur(20px)",
+                border: "1px solid rgba(255, 82, 0, 0.16)",
+              }}
+            >
+              <h2 className="fw-bold font-heading text-dark mb-1">Create account</h2>
+              <p className="small text-muted mb-4">
+                Already have an account?{" "}
+                <Link to="/user/login" className="text-primary fw-semibold text-decoration-underline">
+                  Sign in
+                </Link>
+              </p>
 
-        <form onSubmit={send} className="card border-0 shadow-xs rounded-4 bg-white p-4 p-md-5">
-          <div className="text-center mb-4">
-            <h3 className="fw-bold font-heading text-dark mb-1">Create Foodie Account</h3>
-            <p className="text-muted small">Join CraveCart for express meals, live GPS tracking, and exclusive discounts</p>
-          </div>
+              <div className="row g-2 mb-3">
+                <div className="col-12 col-sm-6">
+                  <input
+                    type="text"
+                    className="form-control rounded-pill px-3 py-2 shadow-none"
+                    placeholder="Full Name"
+                    name="name"
+                    value={user.name}
+                    onChange={update}
+                    required
+                    style={lightInputStyle}
+                  />
+                </div>
+                <div className="col-12 col-sm-6">
+                  <input
+                    type="email"
+                    className={`form-control rounded-pill px-3 py-2 shadow-none ${errormsg.email ? "border-danger" : ""}`}
+                    placeholder="Email address"
+                    name="email"
+                    value={user.email}
+                    onChange={update}
+                    required
+                    style={lightInputStyle}
+                  />
+                  {errormsg.email && <small className="text-danger">Invalid email</small>}
+                </div>
+                <div className="col-12 col-sm-6">
+                  <input
+                    type="password"
+                    className={`form-control rounded-pill px-3 py-2 shadow-none ${errormsg.password ? "border-danger" : ""}`}
+                    placeholder="Password (8+ chars)"
+                    name="password"
+                    value={user.password}
+                    onChange={update}
+                    required
+                    style={lightInputStyle}
+                  />
+                  {errormsg.password && (
+                    <small className="text-danger d-block" style={{ fontSize: "11px" }}>
+                      Min 8 chars, 1 uppercase, 1 digit, 1 symbol.
+                    </small>
+                  )}
+                </div>
+                <div className="col-12 col-sm-6">
+                  <input
+                    type="tel"
+                    className={`form-control rounded-pill px-3 py-2 shadow-none ${errormsg.phonenumber ? "border-danger" : ""}`}
+                    placeholder="Phone (10 digits)"
+                    name="phonenumber"
+                    value={user.phonenumber}
+                    onChange={update}
+                    required
+                    style={lightInputStyle}
+                  />
+                  {errormsg.phonenumber && <small className="text-danger">10 digits required</small>}
+                </div>
+                <div className="col-12">
+                  <input
+                    type="text"
+                    className="form-control rounded-pill px-3 py-2 shadow-none"
+                    placeholder="Delivery Street Address"
+                    name="address"
+                    value={user.address}
+                    onChange={update}
+                    required
+                    style={lightInputStyle}
+                  />
+                </div>
+                <div className="col-6">
+                  <input
+                    type="text"
+                    className="form-control rounded-pill px-3 py-2 shadow-none"
+                    placeholder="City"
+                    name="city"
+                    value={user.city}
+                    onChange={update}
+                    required
+                    style={lightInputStyle}
+                  />
+                </div>
+                <div className="col-6">
+                  <input
+                    type="text"
+                    className={`form-control rounded-pill px-3 py-2 shadow-none ${errormsg.pincode ? "border-danger" : ""}`}
+                    placeholder="Pincode (6 digits)"
+                    name="pincode"
+                    value={user.pincode}
+                    onChange={update}
+                    required
+                    style={lightInputStyle}
+                  />
+                  {errormsg.pincode && <small className="text-danger">6 digits required</small>}
+                </div>
+              </div>
 
-          <div className="row g-3">
-            <div className="col-12 col-md-6">
-              <label className="crave-label">Full Name</label>
-              <input
-                type="text"
-                className="crave-input"
-                placeholder="e.g. Ramesh Kumar"
-                name="name"
-                value={user.name}
-                onChange={update}
-                required
-              />
-            </div>
-
-            <div className="col-12 col-md-6">
-              <label className="crave-label">Email Address</label>
-              <input
-                type="email"
-                className={`crave-input ${errormsg.email ? "border-danger" : ""}`}
-                placeholder="name@example.com"
-                name="email"
-                value={user.email}
-                onChange={update}
-                required
-              />
-              {errormsg.email && <small className="text-danger">Invalid email address</small>}
-            </div>
-
-            <div className="col-12 col-md-6">
-              <label className="crave-label">Password</label>
-              <input
-                type="password"
-                className={`crave-input ${errormsg.password ? "border-danger" : ""}`}
-                placeholder="••••••••"
-                name="password"
-                value={user.password}
-                onChange={update}
-                required
-              />
-              {errormsg.password && (
-                <small className="text-danger d-block">
-                  Min 8 chars, 1 uppercase, 1 digit, 1 symbol.
-                </small>
-              )}
-            </div>
-
-            <div className="col-12 col-md-6">
-              <label className="crave-label">Phone Number (10 digits)</label>
-              <input
-                type="tel"
-                className={`crave-input ${errormsg.phonenumber ? "border-danger" : ""}`}
-                placeholder="9876543210"
-                name="phonenumber"
-                value={user.phonenumber}
-                onChange={update}
-                required
-              />
-              {errormsg.phonenumber && <small className="text-danger">Must be 10 digits</small>}
-            </div>
-
-            <div className="col-12">
-              <label className="crave-label">Delivery Street Address</label>
-              <input
-                type="text"
-                className="crave-input"
-                placeholder="House/flat, street, landmarks"
-                name="address"
-                value={user.address}
-                onChange={update}
-                required
-              />
-            </div>
-
-            <div className="col-12 col-md-6">
-              <label className="crave-label">City</label>
-              <input
-                type="text"
-                className="crave-input"
-                placeholder="Bangalore"
-                name="city"
-                value={user.city}
-                onChange={update}
-                required
-              />
-            </div>
-
-            <div className="col-12 col-md-6">
-              <label className="crave-label">Pincode</label>
-              <input
-                type="text"
-                className={`crave-input ${errormsg.pincode ? "border-danger" : ""}`}
-                placeholder="560001"
-                name="pincode"
-                value={user.pincode}
-                onChange={update}
-                required
-              />
-              {errormsg.pincode && <small className="text-danger">Must be 6 digits</small>}
-            </div>
-
-            <div className="col-12 mt-4">
-              <button
+              <LiquidButton
                 type="submit"
-                className="btn btn-crave-primary w-100 py-3 font-heading"
                 disabled={loading}
+                hoverScale={1.02}
+                className="rounded-pill py-2 w-100 shadow-sm mb-3 fw-bold"
+                style={{
+                  height: "46px",
+                  "--liquid-button-background-color": "#FF5200",
+                  "--liquid-button-color": "#0F172A",
+                  color: "#FFFFFF",
+                }}
               >
-                {loading ? (
-                  <span>
-                    <span className="spinner-border spinner-border-sm me-2" />
-                    Creating Profile...
-                  </span>
-                ) : (
-                  "Create Account"
-                )}
-              </button>
+                {loading ? "Creating Account..." : "Continue"}
+              </LiquidButton>
+
+              <div className="d-flex align-items-center gap-3 my-3">
+                <hr className="flex-grow-1 border-secondary opacity-25 m-0" />
+                <span className="small text-muted">or</span>
+                <hr className="flex-grow-1 border-secondary opacity-25 m-0" />
+              </div>
+
+              <OAuthButtons dark={false} />
+            </motion.form>
+          </div>
+
+          {/* Right Editorial Brand Block */}
+          <motion.div
+            className="col-12 col-lg-6 text-center text-lg-start ps-lg-4 d-none d-lg-block"
+            initial={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
+          >
+            <div className="mb-3 d-inline-block">
+              <CraveCartLogo variant="dark" size="lg" clickable={false} />
             </div>
-          </div>
-
-          <div className="text-center mt-3">
-            <Link to="/user/login" className="small text-primary text-decoration-none fw-semibold font-heading">
-              Already have an account? Log In
-            </Link>
-          </div>
-        </form>
-
-        <ToastContainer position="top-right" autoClose={3000} />
+            <h1 className="display-5 fw-bold font-heading text-dark mb-3" style={{ letterSpacing: "-0.025em" }}>
+              Your favorite meals, <br className="d-none d-md-inline" />
+              <span className="text-primary">delivered in minutes.</span>
+            </h1>
+            <p className="lead text-muted mx-auto mx-lg-0" style={{ maxWidth: "460px" }}>
+              Join CraveCart for express delivery, 50% OFF welcome coupons, and real-time GPS tracking.
+            </p>
+          </motion.div>
+        </div>
       </div>
     </div>
   );

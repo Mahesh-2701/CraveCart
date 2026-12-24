@@ -114,10 +114,18 @@ userrouter.post("/login", async (req, res) => {
  * Search & Discovery: Foods with Rich Filters
  */
 userrouter.get("/foods", async (req, res) => {
-  const { search, cuisine, isVeg, sort, category, minPrice, maxPrice } = req.query;
+  const { search, cuisine, isVeg, sort, category, minPrice, maxPrice, restaurantId, includeUnavailable } = req.query;
 
   try {
     const query = {};
+
+    if (includeUnavailable !== "true") {
+      query.isAvailable = { $ne: false };
+    }
+
+    if (restaurantId && restaurantId.trim()) {
+      query.restaurantid = restaurantId.trim();
+    }
 
     if (search && search.trim()) {
       const searchRegex = new RegExp(search.trim(), "i");
@@ -209,14 +217,23 @@ userrouter.get("/view/:id", authenticate, enforceOwnership("id"), async (req, re
 });
 
 /**
- * Update User Details
+ * Update User Details (Whitelisted fields prevent privilege escalation)
  */
 userrouter.put("/update/:id", authenticate, enforceOwnership("id"), async (req, res) => {
-  let userUpdates = { ...req.body };
-  let userid = req.params.id;
+  const userid = req.params.id;
+  const allowedFields = ["name", "phonenumber", "address", "city", "pincode"];
+  const userUpdates = {};
+  for (const field of allowedFields) {
+    if (req.body[field] !== undefined) {
+      userUpdates[field] = req.body[field];
+    }
+  }
+  if (typeof req.body.password === "string" && req.body.password.trim().length > 0) {
+    userUpdates.password = req.body.password.trim();
+  }
 
   try {
-    await userSchema.findByIdAndUpdate(userid, { ...userUpdates });
+    await userSchema.findByIdAndUpdate(userid, userUpdates, { runValidators: true });
     return res.status(200).json({ message: "Update Success Please Login to Continue" });
   } catch (err) {
     return res.status(500).json({ message: "Error Try Again Later : " + err.message });
@@ -227,21 +244,74 @@ userrouter.put("/update/:id", authenticate, enforceOwnership("id"), async (req, 
  * Add Item to Cart
  */
 userrouter.post("/addtocart", authenticate, async (req, res) => {
-  const { userid, menuid, price } = req.body;
+  const targetUserId = req.body.userid || req.user.id;
+  const { menuid } = req.body;
+  const qtyToAdd = Math.max(1, parseInt(req.body.quantity, 10) || 1);
+
+  if (targetUserId.toString() !== req.user.id.toString() && req.user.role !== "admin") {
+    return res.status(403).json({ message: "Forbidden: Cannot modify another user's cart." });
+  }
+
+  if (!menuid) {
+    return res.status(400).json({ message: "Menu item ID is required." });
+  }
 
   try {
-    // Check if this item is already in user's cart; if so, increment quantity
-    const existingCartItem = await cartSchema.findOne({ userid, menuid });
-    if (existingCartItem) {
-      existingCartItem.quantity = (existingCartItem.quantity || 1) + 1;
-      await existingCartItem.save();
-      return res.status(200).json({ message: "Item quantity updated in Cart" });
+    const dbItem = await menuSchema.findById(menuid);
+    if (!dbItem) {
+      return res.status(404).json({ message: "Menu item not found." });
+    }
+    if (dbItem.isAvailable === false) {
+      return res.status(400).json({ message: `${dbItem.name} is currently unavailable.` });
     }
 
-    await cartSchema.create({ userid, menuid, price });
-    return res.status(200).json({ message: "Item Added to Cart" });
+    // Check if this item is already in user's cart; if so, increment quantity
+    const existingCartItem = await cartSchema.findOne({ userid: targetUserId, menuid });
+    if (existingCartItem) {
+      existingCartItem.quantity = (existingCartItem.quantity || 1) + qtyToAdd;
+      existingCartItem.price = dbItem.price;
+      await existingCartItem.save();
+      return res.status(200).json({ message: "Item quantity updated in Cart", cartItem: existingCartItem });
+    }
+
+    const created = await cartSchema.create({
+      userid: targetUserId,
+      menuid,
+      price: dbItem.price,
+      quantity: qtyToAdd,
+    });
+    return res.status(200).json({ message: "Item Added to Cart", cartItem: created });
   } catch (err) {
     return res.status(500).json({ message: "Network Error " + err.message });
+  }
+});
+
+/**
+ * Update Cart Item Quantity
+ */
+userrouter.patch("/cart/:id", authenticate, async (req, res) => {
+  const cartItemId = req.params.id;
+  const quantity = parseInt(req.body.quantity, 10);
+
+  if (!quantity || quantity < 1) {
+    return res.status(400).json({ message: "Quantity must be at least 1." });
+  }
+
+  try {
+    const cartItem = await cartSchema.findById(cartItemId);
+    if (!cartItem) {
+      return res.status(404).json({ message: "Cart item not found." });
+    }
+
+    if (cartItem.userid.toString() !== req.user.id.toString() && req.user.role !== "admin") {
+      return res.status(403).json({ message: "Forbidden: You do not own this cart item." });
+    }
+
+    cartItem.quantity = quantity;
+    await cartItem.save();
+    return res.status(200).json({ message: "Cart quantity updated", cartItem });
+  } catch (err) {
+    return res.status(500).json({ message: "Server Error : " + err.message });
   }
 });
 
@@ -269,6 +339,13 @@ userrouter.delete("/cartdelete/:id", authenticate, async (req, res) => {
   const deleteid = req.params.id;
 
   try {
+    const cartItem = await cartSchema.findById(deleteid);
+    if (!cartItem) {
+      return res.status(404).json({ message: "Cart item not found." });
+    }
+    if (cartItem.userid.toString() !== req.user.id.toString() && req.user.role !== "admin") {
+      return res.status(403).json({ message: "Forbidden: You do not own this cart item." });
+    }
     await cartSchema.deleteOne({ _id: deleteid });
     return res.status(200).json({ message: "Item Deleted" });
   } catch (err) {
@@ -296,10 +373,17 @@ userrouter.delete("/cartrefresh/:id", authenticate, enforceOwnership("id"), asyn
 userrouter.post("/order/:id", authenticate, enforceOwnership("id"), async (req, res) => {
   const userid = req.params.id;
 
+  if (!req.body.address || !String(req.body.address).trim()) {
+    return res.status(400).json({ message: "Delivery address is required." });
+  }
+
   try {
     // 1. Authoritative pricing calculation & restaurant discovery
     let calculatedSubtotal = 0;
     const items = req.body.items || [];
+    if (items.length === 0 && !req.body.menuid) {
+      return res.status(400).json({ message: "Order must contain at least one menu item." });
+    }
     let detectedRestaurantId = null;
     let detectedRestCoordinates = { lat: 12.9784, lng: 77.6408 };
 
@@ -473,9 +557,8 @@ userrouter.post("/order/cancel/:orderId", authenticate, async (req, res) => {
     await order.save();
 
     if (order.couponCode) {
-      const couponModel = require("../../Models/CouponSchema");
       await couponModel
-        .updateOne({ code: order.couponCode, timesUsed: { $gt: 0 } }, { $inc: { timesUsed: -1 } })
+        .updateOne({ code: order.couponCode, usedCount: { $gt: 0 } }, { $inc: { usedCount: -1 } })
         .catch(() => {});
     }
 
@@ -573,6 +656,271 @@ userrouter.get("/order-tracking/:orderId", authenticate, async (req, res) => {
     });
   } catch (err) {
     return res.status(500).json({ message: "Error fetching tracking data: " + err.message });
+  }
+});
+
+/**
+ * Helper: Find or create OAuth user and issue CraveCart JWT
+ */
+async function upsertOAuthUser({ provider, providerId, email, name, avatar }) {
+  const normalizedEmail = email.trim().toLowerCase();
+  let user = await userSchema.findOne({ email: normalizedEmail });
+
+  if (!user) {
+    const crypto = require("crypto");
+    const randomPassword = crypto.randomBytes(24).toString("hex");
+    user = await userSchema.create({
+      name: name || normalizedEmail.split("@")[0],
+      email: normalizedEmail,
+      password: randomPassword,
+      role: "user",
+      authProvider: provider,
+      providerId: providerId ? String(providerId) : null,
+      avatar: avatar || null,
+    });
+  } else if (!user.providerId && providerId) {
+    user.authProvider = provider;
+    user.providerId = String(providerId);
+    if (avatar) user.avatar = avatar;
+    await user.save();
+  }
+
+  const token = signToken({
+    email: user.email,
+    id: user._id,
+    role: user.role || "user",
+  });
+
+  return { user, token };
+}
+
+/**
+ * Check configured OAuth providers
+ */
+userrouter.get("/auth/providers", (req, res) => {
+  return res.status(200).json({
+    google: Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
+    github: Boolean(process.env.GITHUB_CLIENT_ID && process.env.GITHUB_CLIENT_SECRET),
+  });
+});
+
+/**
+ * Google OAuth 2.0 Redirect
+ */
+userrouter.get("/auth/google", (req, res) => {
+  const clientId = process.env.GOOGLE_CLIENT_ID;
+  const callbackBase = process.env.OAUTH_CALLBACK_BASE_URL || `${req.protocol}://${req.get("host")}`;
+  const frontendUrl = process.env.CLIENT_ORIGIN || "http://localhost:3000";
+
+  if (!clientId || !process.env.GOOGLE_CLIENT_SECRET) {
+    return res.redirect(`${frontendUrl}/user/login?oauthError=${encodeURIComponent("Google OAuth client keys not configured. Using quick sandbox sign-in instead.")}`);
+  }
+
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: `${callbackBase}/user/auth/google/callback`,
+    response_type: "code",
+    scope: "openid email profile",
+    access_type: "offline",
+    prompt: "select_account",
+  });
+
+  return res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`);
+});
+
+/**
+ * Google OAuth 2.0 Callback
+ */
+userrouter.get("/auth/google/callback", async (req, res) => {
+  const { code, error } = req.query;
+  const frontendUrl = process.env.CLIENT_ORIGIN || "http://localhost:3000";
+  const callbackBase = process.env.OAUTH_CALLBACK_BASE_URL || `${req.protocol}://${req.get("host")}`;
+
+  if (error || !code) {
+    return res.redirect(`${frontendUrl}/user/login?oauthError=${encodeURIComponent("Google sign-in was cancelled.")}`);
+  }
+
+  try {
+    const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code,
+        client_id: process.env.GOOGLE_CLIENT_ID,
+        client_secret: process.env.GOOGLE_CLIENT_SECRET,
+        redirect_uri: `${callbackBase}/user/auth/google/callback`,
+        grant_type: "authorization_code",
+      }),
+    });
+    const tokenData = await tokenRes.json();
+    if (!tokenData.access_token) {
+      throw new Error("Failed to obtain Google access token");
+    }
+
+    const profileRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+    });
+    const profile = await profileRes.json();
+    if (!profile.email) {
+      throw new Error("Google account did not return an email address");
+    }
+
+    const { user, token } = await upsertOAuthUser({
+      provider: "google",
+      providerId: profile.sub,
+      email: profile.email,
+      name: profile.name,
+      avatar: profile.picture,
+    });
+
+    const redirectParams = new URLSearchParams({
+      token,
+      id: user._id.toString(),
+      email: user.email,
+      name: user.name || "",
+      role: user.role || "user",
+      provider: "google",
+    });
+
+    return res.redirect(`${frontendUrl}/user/login?${redirectParams.toString()}`);
+  } catch (err) {
+    console.error("Google OAuth callback error:", err.message);
+    return res.redirect(`${frontendUrl}/user/login?oauthError=${encodeURIComponent(err.message)}`);
+  }
+});
+
+/**
+ * GitHub OAuth 2.0 Redirect
+ */
+userrouter.get("/auth/github", (req, res) => {
+  const clientId = process.env.GITHUB_CLIENT_ID;
+  const callbackBase = process.env.OAUTH_CALLBACK_BASE_URL || `${req.protocol}://${req.get("host")}`;
+  const frontendUrl = process.env.CLIENT_ORIGIN || "http://localhost:3000";
+
+  if (!clientId || !process.env.GITHUB_CLIENT_SECRET) {
+    return res.redirect(`${frontendUrl}/user/login?oauthError=${encodeURIComponent("GitHub OAuth client keys not configured. Using quick sandbox sign-in instead.")}`);
+  }
+
+  const params = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: `${callbackBase}/user/auth/github/callback`,
+    scope: "read:user user:email",
+  });
+
+  return res.redirect(`https://github.com/login/oauth/authorize?${params.toString()}`);
+});
+
+/**
+ * GitHub OAuth 2.0 Callback
+ */
+userrouter.get("/auth/github/callback", async (req, res) => {
+  const { code, error } = req.query;
+  const frontendUrl = process.env.CLIENT_ORIGIN || "http://localhost:3000";
+
+  if (error || !code) {
+    return res.redirect(`${frontendUrl}/user/login?oauthError=${encodeURIComponent("GitHub sign-in was cancelled.")}`);
+  }
+
+  try {
+    const tokenRes = await fetch("https://github.com/login/oauth/access_token", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({
+        client_id: process.env.GITHUB_CLIENT_ID,
+        client_secret: process.env.GITHUB_CLIENT_SECRET,
+        code,
+      }),
+    });
+    const tokenData = await tokenRes.json();
+    if (!tokenData.access_token) {
+      throw new Error("Failed to obtain GitHub access token");
+    }
+
+    const userRes = await fetch("https://api.github.com/user", {
+      headers: {
+        Authorization: `Bearer ${tokenData.access_token}`,
+        "User-Agent": "CraveCart-App",
+      },
+    });
+    const profile = await userRes.json();
+
+    let email = profile.email;
+    if (!email) {
+      const emailsRes = await fetch("https://api.github.com/user/emails", {
+        headers: {
+          Authorization: `Bearer ${tokenData.access_token}`,
+          "User-Agent": "CraveCart-App",
+        },
+      });
+      const emails = await emailsRes.json();
+      const primary = Array.isArray(emails)
+        ? emails.find((e) => e.primary && e.verified) || emails.find((e) => e.verified) || emails[0]
+        : null;
+      email = primary?.email;
+    }
+
+    if (!email) {
+      throw new Error("GitHub account did not expose a verified email address");
+    }
+
+    const { user, token } = await upsertOAuthUser({
+      provider: "github",
+      providerId: profile.id,
+      email,
+      name: profile.name || profile.login,
+      avatar: profile.avatar_url,
+    });
+
+    const redirectParams = new URLSearchParams({
+      token,
+      id: user._id.toString(),
+      email: user.email,
+      name: user.name || "",
+      role: user.role || "user",
+      provider: "github",
+    });
+
+    return res.redirect(`${frontendUrl}/user/login?${redirectParams.toString()}`);
+  } catch (err) {
+    console.error("GitHub OAuth callback error:", err.message);
+    return res.redirect(`${frontendUrl}/user/login?oauthError=${encodeURIComponent(err.message)}`);
+  }
+});
+
+/**
+ * Sandbox / Instant OAuth Sign-In (for local dev when OAuth keys are unset)
+ */
+userrouter.post("/auth/oauth", async (req, res) => {
+  const { provider, email, name } = req.body;
+  if (!["google", "github"].includes(provider)) {
+    return res.status(400).json({ message: "Unsupported OAuth provider." });
+  }
+  if (!email || !String(email).includes("@")) {
+    return res.status(400).json({ message: "Valid email is required for OAuth sign-in." });
+  }
+
+  try {
+    const { user, token } = await upsertOAuthUser({
+      provider,
+      providerId: `sandbox_${provider}_${Date.now()}`,
+      email,
+      name,
+    });
+
+    return res.status(200).json({
+      message: `Signed in with ${provider === "google" ? "Google" : "GitHub"}`,
+      token,
+      id: user._id,
+      email: user.email,
+      name: user.name,
+      address: user.address,
+      role: user.role || "user",
+    });
+  } catch (err) {
+    return res.status(500).json({ message: "OAuth sign-in failed: " + err.message });
   }
 });
 

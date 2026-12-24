@@ -1,5 +1,7 @@
 import React, { useState } from "react";
+import { motion } from "motion/react";
 import { getImageUrl } from "../config/api";
+import { SPRING_SNAPPY } from "./MotionPrimitives";
 
 export default function CartCard(props) {
   const { item, removeitem, handlequantityupdate } = props;
@@ -23,7 +25,14 @@ export default function CartCard(props) {
   };
 
   return (
-    <div className="card border-0 shadow-xs rounded-4 overflow-hidden p-3 bg-white crave-card">
+    <motion.div
+      layout
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, x: -24, scale: 0.96 }}
+      transition={SPRING_SNAPPY}
+      className="card border-0 shadow-xs rounded-4 overflow-hidden p-3 bg-white crave-card"
+    >
       <div className="row g-0 align-items-center">
         {/* Thumbnail */}
         <div className="col-3 col-sm-2">
@@ -51,35 +60,39 @@ export default function CartCard(props) {
         </div>
 
         {/* Name and Restaurant */}
-        <div className="col-5 col-sm-6 ps-3">
+        <div className="col-9 col-sm-6 ps-3">
           <h6 className="fw-bold font-heading mb-0 text-truncate text-dark">{dishName}</h6>
           <small className="text-muted d-block text-truncate mb-1">{restaurantName}</small>
           <span className="fw-bold font-heading text-primary">₹{dishPrice}</span>
         </div>
 
         {/* Counter and Remove */}
-        <div className="col-4 col-sm-4 d-flex align-items-center justify-content-end gap-2 pe-1">
+        <div className="col-12 col-sm-4 d-flex align-items-center justify-content-end gap-2 mt-2 mt-sm-0 pe-1">
           <div className="d-flex align-items-center border rounded-pill px-2 py-1 bg-light">
-            <button
+            <motion.button
+              whileTap={{ scale: 0.8 }}
               className="btn btn-sm btn-link text-dark p-0 text-decoration-none fw-bold"
               style={{ width: "22px" }}
               onClick={() => updateQuantity(qty - 1)}
               aria-label="Decrease quantity"
             >
               <i className="bi bi-dash"></i>
-            </button>
+            </motion.button>
             <span className="px-2 fw-bold font-heading small text-dark">{qty}</span>
-            <button
+            <motion.button
+              whileTap={{ scale: 0.8 }}
               className="btn btn-sm btn-link text-dark p-0 text-decoration-none fw-bold"
               style={{ width: "22px" }}
               onClick={() => updateQuantity(qty + 1)}
               aria-label="Increase quantity"
             >
               <i className="bi bi-plus"></i>
-            </button>
+            </motion.button>
           </div>
 
-          <button
+          <motion.button
+            whileHover={{ scale: 1.1 }}
+            whileTap={{ scale: 0.85 }}
             className="btn btn-sm text-danger-emphasis bg-danger bg-opacity-10 rounded-circle border-0 p-2 d-flex align-items-center justify-content-center"
             style={{ width: "32px", height: "32px" }}
             title="Remove item"
@@ -87,9 +100,9 @@ export default function CartCard(props) {
             aria-label="Remove item"
           >
             <i className="bi bi-trash3" style={{ fontSize: "13px" }}></i>
-          </button>
+          </motion.button>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 }

@@ -1,0 +1,132 @@
+/*
+From Uiverse.io by Yaya12085 - https://uiverse.io/Yaya12085/silly-skunk-16
+MIT License, Copyright (c) Yaya12085 (Yaya Mohamed)
+*/
+
+.crave-cookie-wrapper {
+  position: fixed;
+  bottom: 20px;
+  left: 20px;
+  z-index: 1055;
+  width: min(340px, calc(100vw - 24px));
+}
+
+@media (max-width: 991.98px) {
+  .crave-cookie-wrapper {
+    left: 12px;
+    bottom: 92px;
+  }
+}
+
+.crave-cookie-card {
+  width: 100%;
+  padding: 1.15rem;
+  background-color: rgba(255, 255, 255, 0.94);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border-radius: 16px;
+  border: 1px solid rgba(255, 82, 0, 0.18);
+  box-shadow:
+    0 20px 40px -12px rgba(15, 23, 42, 0.16),
+    0 4px 12px rgba(255, 82, 0, 0.08);
+}
+
+.crave-cookie-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 700;
+  font-size: 0.98rem;
+  color: #0f172a;
+}
+
+.crave-cookie-description {
+  margin-top: 0.75rem;
+  margin-bottom: 0;
+  font-size: 0.84rem;
+  line-height: 1.35rem;
+  color: #475569;
+}
+
+.crave-cookie-policy-link {
+  color: #ff5200;
+  font-weight: 600;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.crave-cookie-policy-link:hover {
+  text-decoration: underline;
+}
+
+.crave-cookie-prefs-panel {
+  margin-top: 0.85rem;
+  padding: 0.75rem;
+  border-radius: 12px;
+  background-color: #fff7f3;
+  border: 1px solid rgba(255, 82, 0, 0.14);
+}
+
+.crave-cookie-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1rem;
+  column-gap: 0.75rem;
+  flex-shrink: 0;
+}
+
+.crave-cookie-pref {
+  font-size: 0.78rem;
+  line-height: 1rem;
+  color: #334155;
+  text-decoration: underline;
+  transition: color 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  border: none;
+  background-color: transparent;
+  padding: 0;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.crave-cookie-pref:hover {
+  color: #ff5200;
+}
+
+.crave-cookie-pref:focus-visible {
+  outline: 2px solid rgba(255, 82, 0, 0.45);
+  outline-offset: 2px;
+}
+
+.crave-cookie-accept {
+  font-size: 0.8rem;
+  line-height: 1rem;
+  background: linear-gradient(135deg, #ff5200 0%, #e04800 100%);
+  font-weight: 600;
+  border-radius: 999px;
+  color: #ffffff;
+  padding: 0.625rem 1.15rem;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 6px 16px -4px rgba(255, 82, 0, 0.45);
+  transition:
+    transform 0.2s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.15s ease;
+}
+
+.crave-cookie-accept:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+}
+
+.crave-cookie-accept:active {
+  transform: scale(0.96);
+}
+
+.crave-cookie-accept:focus-visible {
+  outline: 2px solid rgba(255, 82, 0, 0.5);
+  outline-offset: 2px;
+}

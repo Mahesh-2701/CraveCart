@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from "react";
+import { AnimatePresence } from "motion/react";
 import { useNavigate } from "react-router-dom";
-import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
+import DishLoader from "../components/DishLoader";
 import { toast, ToastContainer } from "react-toastify";
+import { craveConfirm } from "../components/CraveDialog";
 import api from "../config/api";
 import CartCard from "../components/CartCard";
 import AIChatWidget from "../components/AIChatWidget";
@@ -60,10 +62,33 @@ export default function Cart() {
   };
 
   const handlequantityupdate = (id, newquantity) => {
+    const previousItems = [...cartItems];
     const updateditems = cartItems.map((item) =>
       item._id === id ? { ...item, quantity: newquantity } : item
     );
     setCartItems(updateditems);
+
+    api.patch(`/user/cart/${id}`, { quantity: newquantity }).catch((err) => {
+      setCartItems(previousItems);
+      toast.error(err.response?.data?.message || "Failed to update quantity");
+    });
+
+    if (appliedCoupon) {
+      const nextSubtotal = updateditems.reduce(
+        (total, item) => total + (item.price || item.menuid?.price || 0) * (item.quantity || 1),
+        0
+      );
+      api
+        .post("/coupons/apply", { code: appliedCoupon, subtotal: nextSubtotal })
+        .then((res) => {
+          if (res.data.valid) setDiscountAmount(res.data.discountAmount);
+        })
+        .catch(() => {
+          setAppliedCoupon(null);
+          setDiscountAmount(0);
+          toast.info(`Coupon ${appliedCoupon} removed because minimum order amount was not met.`);
+        });
+    }
   };
 
   const subtotal = cartItems.reduce(
@@ -180,9 +205,13 @@ export default function Cart() {
           rzp.open();
         } else {
           // Sandbox test simulator fallback
-          const confirmPayment = window.confirm(
-            `[RAZORPAY TEST SANDBOX]\nSimulate successful payment of ₹${grandTotal}?\n(Click OK for Success, Cancel to abort)`
-          );
+          const confirmPayment = await craveConfirm({
+            title: "Razorpay Test Sandbox",
+            message: `Simulate a successful payment of ₹${grandTotal} for this order?`,
+            confirmLabel: `Pay ₹${grandTotal}`,
+            cancelLabel: "Cancel Payment",
+            tone: "primary",
+          });
           if (confirmPayment) {
             await completeOrderPlacement({
               paymentStatus: "Paid",
@@ -255,8 +284,6 @@ export default function Cart() {
 
   return (
     <div className="bg-light min-vh-100 d-flex flex-column">
-      <Navbar />
-
       <div className="container my-4 flex-grow-1">
         <div className="d-flex align-items-center gap-2 mb-4">
           <span className="badge rounded-circle bg-primary bg-opacity-10 text-primary p-2">
@@ -269,19 +296,7 @@ export default function Cart() {
         </div>
 
         {loading ? (
-          <div className="row g-4">
-            <div className="col-lg-7">
-              <div className="card shadow-xs border-0 rounded-4 p-4 bg-white">
-                <div className="skeleton rounded-3 mb-3" style={{ height: "80px" }}></div>
-                <div className="skeleton rounded-3 mb-3" style={{ height: "80px" }}></div>
-              </div>
-            </div>
-            <div className="col-lg-5">
-              <div className="card shadow-xs border-0 rounded-4 p-4 bg-white">
-                <div className="skeleton rounded-3 mb-3" style={{ height: "180px" }}></div>
-              </div>
-            </div>
-          </div>
+          <DishLoader text="Your dish is getting ready in the cart..." subtext="Calculating item totals and offers" />
         ) : cartItems.length === 0 ? (
           <div className="card shadow-xs border-0 rounded-4 text-center py-5 p-4 bg-white my-4">
             <div className="mx-auto text-muted mb-3 p-3 bg-light rounded-circle" style={{ width: "80px", height: "80px", display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -304,7 +319,7 @@ export default function Cart() {
           <div className="row g-4">
             {/* Cart Items List */}
             <div className="col-lg-7">
-              <div className="card shadow-xs border-0 rounded-4 p-4 mb-4 bg-white">
+              <div className="card shadow-xs border-0 rounded-4 p-3 p-sm-4 mb-4 bg-white">
                 <div className="d-flex justify-content-between align-items-center mb-3">
                   <h5 className="fw-bold font-heading mb-0 text-dark">Order Items ({cartItems.length})</h5>
                   <button
@@ -316,19 +331,21 @@ export default function Cart() {
                   </button>
                 </div>
                 <div className="d-flex flex-column gap-3">
-                  {cartItems.map((item, index) => (
-                    <CartCard
-                      key={item._id || index}
-                      item={item}
-                      removeitem={removeitem}
-                      handlequantityupdate={handlequantityupdate}
-                    />
-                  ))}
+                  <AnimatePresence initial={false}>
+                    {cartItems.map((item, index) => (
+                      <CartCard
+                        key={item._id || index}
+                        item={item}
+                        removeitem={removeitem}
+                        handlequantityupdate={handlequantityupdate}
+                      />
+                    ))}
+                  </AnimatePresence>
                 </div>
               </div>
 
               {/* Delivery Address Form */}
-              <div className="card shadow-xs border-0 rounded-4 p-4 bg-white">
+              <div className="card shadow-xs border-0 rounded-4 p-3 p-sm-4 bg-white">
                 <h5 className="fw-bold font-heading mb-3 d-flex align-items-center gap-2 text-dark">
                   <i className="bi bi-geo-alt text-danger"></i> Delivery Destination
                 </h5>
@@ -345,15 +362,17 @@ export default function Cart() {
 
             {/* Bill Summary & Payment */}
             <div className="col-lg-5">
+              <div className="crave-sticky-lg">
               {/* Coupons Widget */}
-              <div className="card shadow-xs border-0 rounded-4 p-4 mb-4 bg-white">
+              <div className="card shadow-xs border-0 rounded-4 p-3 p-sm-4 mb-4 bg-white">
                 <h6 className="fw-bold font-heading mb-2 text-dark d-flex align-items-center gap-2">
                   <i className="bi bi-ticket-perforated text-warning"></i> Offers & Coupons
                 </h6>
-                <div className="input-group mb-2">
+                <div className="input-group flex-nowrap mb-2">
                   <input
                     type="text"
                     className="form-control text-uppercase font-monospace border rounded-start-pill ps-3"
+                    style={{ minWidth: 0 }}
                     placeholder="Enter Coupon (e.g. WELCOME50)"
                     value={couponCode}
                     onChange={(e) => setCouponCode(e.target.value)}
@@ -395,7 +414,7 @@ export default function Cart() {
               </div>
 
               {/* Bill Details */}
-              <div className="card shadow-xs border-0 rounded-4 p-4 bg-white mb-4">
+              <div className="card shadow-xs border-0 rounded-4 p-3 p-sm-4 bg-white mb-4">
                 <h5 className="fw-bold font-heading mb-3 text-dark">Payment Breakdown</h5>
                 <div className="d-flex justify-content-between mb-2">
                   <span className="text-muted">Item Subtotal</span>
@@ -484,14 +503,14 @@ export default function Cart() {
                   )}
                 </button>
               </div>
+              </div>
             </div>
           </div>
         )}
       </div>
 
       <AIChatWidget />
-      <ToastContainer position="top-right" autoClose={3000} />
-      <Footer />
+<Footer />
     </div>
   );
 }

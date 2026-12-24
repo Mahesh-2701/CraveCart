@@ -3,6 +3,9 @@ import api, { getImageUrl } from "../config/api";
 import { toast, ToastContainer } from "react-toastify";
 import { useNavigate, Link } from "react-router-dom";
 import CraveCartLogo from "../components/CraveCartLogo";
+import { AnimatedTabs } from "../components/AnimatedTabs";
+import DishLoader from "../components/DishLoader";
+import { craveConfirm, cravePrompt } from "../components/CraveDialog";
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -74,6 +77,33 @@ export default function AdminDashboard() {
       .catch((err) => toast.error(err.response?.data?.message || "Failed to create coupon"));
   };
 
+  const handleToggleCoupon = (id) => {
+    api
+      .patch(`/coupons/${id}/toggle`)
+      .then((res) => {
+        toast.success(res.data.message);
+        loadDashboard();
+      })
+      .catch((err) => toast.error(err.response?.data?.message || "Failed to update coupon"));
+  };
+
+  const handleDeleteCoupon = async (id, code) => {
+    const confirmed = await craveConfirm({
+      title: `Delete Coupon ${code}`,
+      message: `Are you sure you want to delete promo code ${code}? Customers will no longer be able to apply it.`,
+      confirmLabel: "Delete Coupon",
+      tone: "danger",
+    });
+    if (!confirmed) return;
+    api
+      .delete(`/coupons/${id}`)
+      .then((res) => {
+        toast.success(res.data.message || "Coupon deleted");
+        loadDashboard();
+      })
+      .catch((err) => toast.error(err.response?.data?.message || "Failed to delete coupon"));
+  };
+
   const handleLogout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("role");
@@ -111,10 +141,7 @@ export default function AdminDashboard() {
 
       <div className="container-fluid py-4 px-lg-5 flex-grow-1">
         {loading ? (
-          <div className="text-center py-5">
-            <div className="spinner-border text-primary" role="status" />
-            <p className="mt-2 text-muted font-heading">Aggregating platform intelligence...</p>
-          </div>
+          <DishLoader phrase="LOADING PLATFORM" />
         ) : (
           <>
             {/* KPI Metrics Summary Cards */}
@@ -180,36 +207,26 @@ export default function AdminDashboard() {
               </div>
             </div>
 
-            {/* Navigation Tabs */}
-            <div className="card shadow-xs border-0 rounded-4 p-2 mb-4 bg-white">
-              <div className="d-flex flex-wrap gap-2">
-                {[
-                  { id: "overview", label: "Overview Feed", icon: "bi-grid-fill" },
-                  { id: "restaurants", label: "Restaurants", icon: "bi-shop" },
-                  { id: "orders", label: "Live Orders Dispatch", icon: "bi-receipt" },
-                  { id: "coupons", label: "Promos & Coupons", icon: "bi-tag-fill" },
-                  { id: "delivery", label: "Driver Fleet", icon: "bi-bicycle" },
-                  { id: "users", label: "Users Catalog", icon: "bi-people-fill" },
-                ].map((tab) => (
-                  <button
-                    key={tab.id}
-                    className={`btn btn-sm rounded-pill px-4 font-heading fw-semibold d-inline-flex align-items-center gap-2 ${
-                      activeTab === tab.id ? "btn-crave-primary" : "btn-crave-secondary"
-                    }`}
-                    onClick={() => setActiveTab(tab.id)}
-                  >
-                    <i className={`bi ${tab.icon}`}></i>
-                    <span>{tab.label}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
+            {/* Navigation Tabs with AnimatedTabs (sliding indicator + sequential panel transition) */}
+            <AnimatedTabs
+              value={activeTab}
+              onChange={setActiveTab}
+              layoutId="adminTabPill"
+              tabs={[
+                { id: "overview", label: "Overview Feed", icon: "bi-grid-fill" },
+                { id: "restaurants", label: "Restaurants", icon: "bi-shop" },
+                { id: "orders", label: "Live Orders Dispatch", icon: "bi-receipt" },
+                { id: "coupons", label: "Promos & Coupons", icon: "bi-tag-fill" },
+                { id: "delivery", label: "Driver Fleet", icon: "bi-bicycle" },
+                { id: "users", label: "Users Catalog", icon: "bi-people-fill" },
+              ]}
+            >
 
             {/* Tab 1: Overview */}
             {activeTab === "overview" && (
               <div className="row g-4">
                 <div className="col-lg-7">
-                  <div className="card shadow-xs border-0 rounded-4 p-4 bg-white h-100">
+                  <div className="card shadow-xs border-0 rounded-4 p-3 p-sm-4 bg-white h-100">
                     <h5 className="fw-bold font-heading text-dark mb-3">Live Order Feed</h5>
                     <div className="crave-table-container">
                       <table className="crave-table">
@@ -428,9 +445,16 @@ export default function AdminDashboard() {
                                 <button
                                   className="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 font-heading d-inline-flex align-items-center gap-1"
                                   style={{ fontSize: "11px" }}
-                                  onClick={() => {
-                                    const reason = prompt("Enter reason for manual dispatch restart:", "Rider unresponsiveness");
-                                    if (reason) {
+                                  onClick={async () => {
+                                    const reason = await cravePrompt({
+                                      title: "Manual Dispatch Restart",
+                                      message: "Enter a reason for manually re-dispatching this delivery order.",
+                                      placeholder: "Rider unresponsiveness",
+                                      defaultValue: "Rider unresponsiveness",
+                                      confirmLabel: "Re-dispatch Order",
+                                      tone: "danger",
+                                    });
+                                    if (reason && reason.trim()) {
                                       api.post(`/admin/deliveries/${o._id}/reassign`, { reason })
                                         .then((res) => {
                                           toast.success(res.data.message || "Dispatch restarted");
@@ -544,6 +568,7 @@ export default function AdminDashboard() {
                             <th>Value</th>
                             <th>Min Order</th>
                             <th>Status</th>
+                            <th className="text-end">Actions</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -557,6 +582,24 @@ export default function AdminDashboard() {
                                 <span className={`badge rounded-pill font-heading ${c.isActive ? "bg-success" : "bg-secondary"}`}>
                                   {c.isActive ? "Active" : "Inactive"}
                                 </span>
+                              </td>
+                              <td className="text-end">
+                                <div className="d-inline-flex gap-1">
+                                  <button
+                                    className={`btn btn-sm rounded-pill px-2 py-0 font-heading ${c.isActive ? "btn-outline-warning" : "btn-outline-success"}`}
+                                    style={{ fontSize: "11px" }}
+                                    onClick={() => handleToggleCoupon(c._id)}
+                                  >
+                                    {c.isActive ? "Disable" : "Enable"}
+                                  </button>
+                                  <button
+                                    className="btn btn-sm btn-outline-danger rounded-pill px-2 py-0"
+                                    style={{ fontSize: "11px" }}
+                                    onClick={() => handleDeleteCoupon(c._id, c.code)}
+                                  >
+                                    <i className="bi bi-trash3"></i>
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                           ))}
@@ -645,11 +688,10 @@ export default function AdminDashboard() {
                 </div>
               </div>
             )}
+            </AnimatedTabs>
           </>
         )}
       </div>
-
-      <ToastContainer position="top-right" autoClose={3000} />
-    </div>
+</div>
   );
 }

@@ -1,17 +1,41 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
+import { motion } from "motion/react";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import api from "../config/api";
-import { Link, useNavigate } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 import CraveCartLogo from "./CraveCartLogo";
+import OAuthButtons from "./OAuthButtons";
+import { LiquidButton } from "./LiquidButton";
+import { SPRING_SNAPPY } from "./MotionPrimitives";
 
 export default function UserLogin() {
   const navigate = useNavigate();
-
-  const [login, setLogin] = useState({
-    email: "",
-    password: "",
-  });
+  const location = useLocation();
+  const [login, setLogin] = useState({ email: "", password: "" });
   const [loading, setLoading] = useState(false);
+
+  // Handle OAuth callback query params (?token=...&id=...&email=...&name=...&role=...)
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const token = params.get("token");
+    const oauthError = params.get("oauthError");
+
+    if (oauthError) {
+      toast.info(oauthError);
+      return;
+    }
+
+    if (token) {
+      localStorage.setItem("token", token);
+      localStorage.setItem("id", params.get("id") || "");
+      localStorage.setItem("email", params.get("email") || "");
+      localStorage.setItem("name", params.get("name") || "Foodie");
+      localStorage.setItem("role", params.get("role") || "user");
+      toast.success(`Signed in with ${params.get("provider") || "OAuth"}!`);
+      setTimeout(() => navigate("/"), 700);
+    }
+  }, [location.search, navigate]);
 
   const update = (event) => {
     setLogin({ ...login, [event.target.name]: event.target.value });
@@ -20,17 +44,20 @@ export default function UserLogin() {
   const send = (event) => {
     event.preventDefault();
     setLoading(true);
-
     api
       .post("/user/login", login)
       .then((res) => {
-        toast.success(res.data.message || "Login Success!");
+        toast.success(res.data.message || "Welcome back to CraveCart!");
         localStorage.setItem("token", res.data.token);
         localStorage.setItem("id", res.data.id);
-        localStorage.setItem("role", res.data.role);
-        localStorage.setItem("name", res.data.name || res.data.email.split("@")[0]);
         localStorage.setItem("email", res.data.email);
-        setTimeout(() => navigate("/"), 1000);
+        localStorage.setItem("name", res.data.name || "Foodie");
+        localStorage.setItem("role", res.data.role || "user");
+        if (res.data.address) localStorage.setItem("address", res.data.address);
+
+        setTimeout(() => {
+          navigate("/");
+        }, 900);
       })
       .catch((err) => {
         setLoading(false);
@@ -40,106 +67,129 @@ export default function UserLogin() {
 
   return (
     <div
-      className="d-flex align-items-center justify-content-center min-vh-100 py-5 px-3"
-      style={{
-        background: "linear-gradient(180deg, #FFF6F2 0%, #F8FAFC 100%)",
-      }}
+      className="position-relative min-vh-100 d-flex align-items-center px-3 pb-5 bg-transparent"
+      style={{ paddingTop: "96px", zIndex: 2 }}
     >
-      <div className="w-100" style={{ maxWidth: "460px" }}>
-        <div className="text-center mb-4">
-          <CraveCartLogo size="lg" />
-        </div>
+      <div className="container position-relative">
+        <div className="row align-items-center g-4 g-lg-5">
+          {/* Left Frosted Light Glass Sign-In Card */}
+          <div className="col-12 col-lg-5">
+            <motion.form
+              onSubmit={send}
+              initial={{ opacity: 0, y: 24, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={SPRING_SNAPPY}
+              className="p-3 p-sm-4 p-md-5 shadow-lg mx-auto"
+              style={{
+                maxWidth: "430px",
+                borderRadius: "24px",
+                backgroundColor: "rgba(255, 255, 255, 0.88)",
+                backdropFilter: "blur(20px)",
+                WebkitBackdropFilter: "blur(20px)",
+                border: "1px solid rgba(255, 82, 0, 0.16)",
+              }}
+            >
+              <h2 className="fw-bold font-heading text-dark mb-1">Sign in</h2>
+              <p className="small text-muted mb-4">
+                New user?{" "}
+                <Link to="/user/signup" className="text-primary fw-semibold text-decoration-underline">
+                  Create an account
+                </Link>
+              </p>
 
-        <form onSubmit={send} className="card border-0 shadow-xs rounded-4 bg-white p-4 p-md-5">
-          <div className="text-center mb-4">
-            <h3 className="fw-bold font-heading text-dark mb-1">Welcome Back</h3>
-            <p className="text-muted small">Log in to CraveCart to order your favorite dishes</p>
+              <div className="mb-3">
+                <input
+                  type="email"
+                  name="email"
+                  value={login.email}
+                  onChange={update}
+                  placeholder="Email address"
+                  required
+                  className="form-control rounded-pill px-4 py-2 text-dark shadow-none"
+                  style={{
+                    backgroundColor: "#F8FAFC",
+                    border: "1px solid rgba(15, 23, 42, 0.12)",
+                    height: "46px",
+                  }}
+                />
+              </div>
+
+              <div className="mb-3">
+                <input
+                  type="password"
+                  name="password"
+                  value={login.password}
+                  onChange={update}
+                  placeholder="Password"
+                  required
+                  className="form-control rounded-pill px-4 py-2 text-dark shadow-none"
+                  style={{
+                    backgroundColor: "#F8FAFC",
+                    border: "1px solid rgba(15, 23, 42, 0.12)",
+                    height: "46px",
+                  }}
+                />
+              </div>
+
+              <LiquidButton
+                type="submit"
+                disabled={loading}
+                hoverScale={1.02}
+                className="rounded-pill py-2 w-100 shadow-sm mb-3 fw-bold"
+                style={{
+                  height: "46px",
+                  "--liquid-button-background-color": "#FF5200",
+                  "--liquid-button-color": "#0F172A",
+                  color: "#FFFFFF",
+                }}
+              >
+                {loading ? "Signing in..." : "Continue"}
+              </LiquidButton>
+
+              <div className="d-flex align-items-center gap-3 my-3">
+                <hr className="flex-grow-1 border-secondary opacity-25 m-0" />
+                <span className="small text-muted">or</span>
+                <hr className="flex-grow-1 border-secondary opacity-25 m-0" />
+              </div>
+
+              <OAuthButtons dark={false} />
+
+              <div className="mt-4 pt-3 border-top text-center">
+                <p className="small text-muted mb-2">More sign-in options</p>
+                <div className="d-flex justify-content-center gap-3 small">
+                  <Link to="/restaurant/login" className="text-secondary text-decoration-none fw-medium">
+                    <i className="bi bi-shop me-1 text-warning"></i> Kitchen
+                  </Link>
+                  <Link to="/delivery/login" className="text-secondary text-decoration-none fw-medium">
+                    <i className="bi bi-bicycle me-1 text-primary"></i> Driver
+                  </Link>
+                  <Link to="/admin" className="text-secondary text-decoration-none fw-medium">
+                    <i className="bi bi-shield-lock me-1 text-danger"></i> Admin
+                  </Link>
+                </div>
+              </div>
+            </motion.form>
           </div>
 
-          <div className="mb-3">
-            <label className="crave-label">Email Address</label>
-            <div className="crave-search-bar">
-              <i className="bi bi-envelope"></i>
-              <input
-                type="email"
-                className="crave-input"
-                placeholder="name@example.com"
-                onChange={update}
-                name="email"
-                value={login.email}
-                required
-              />
-            </div>
-          </div>
-
-          <div className="mb-4">
-            <label className="crave-label">Password</label>
-            <div className="crave-search-bar">
-              <i className="bi bi-lock"></i>
-              <input
-                type="password"
-                className="crave-input"
-                placeholder="••••••••"
-                onChange={update}
-                name="password"
-                value={login.password}
-                required
-              />
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            className="btn btn-crave-primary w-100 py-3 font-heading"
-            disabled={loading}
+          {/* Right Editorial Brand Block */}
+          <motion.div
+            className="col-12 col-lg-7 text-center text-lg-start ps-lg-5 d-none d-lg-block"
+            initial={{ opacity: 0, x: 24 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.5, delay: 0.12, ease: [0.16, 1, 0.3, 1] }}
           >
-            {loading ? (
-              <span>
-                <span className="spinner-border spinner-border-sm me-2" />
-                Signing in...
-              </span>
-            ) : (
-              "Log In to CraveCart"
-            )}
-          </button>
-
-          <div className="text-center mt-3">
-            <Link to="/user/signup" className="small text-primary text-decoration-none fw-semibold font-heading">
-              Don't have an account? Sign Up
-            </Link>
-          </div>
-
-          <hr className="my-4" />
-
-          <div className="text-center">
-            <div className="text-muted small mb-2 font-heading fw-semibold">Other Portals</div>
-            <div className="d-flex justify-content-center gap-2 flex-wrap">
-              <Link
-                to="/restaurant/login"
-                className="btn btn-sm btn-crave-secondary rounded-pill px-3 py-1 font-heading"
-                style={{ fontSize: "12px" }}
-              >
-                <i className="bi bi-shop text-warning me-1"></i> Kitchen
-              </Link>
-              <Link
-                to="/delivery/login"
-                className="btn btn-sm btn-crave-secondary rounded-pill px-3 py-1 font-heading"
-                style={{ fontSize: "12px" }}
-              >
-                <i className="bi bi-bicycle text-primary me-1"></i> Driver
-              </Link>
-              <Link
-                to="/admin"
-                className="btn btn-sm btn-outline-danger rounded-pill px-3 py-1 font-heading"
-                style={{ fontSize: "12px" }}
-              >
-                <i className="bi bi-shield-lock me-1"></i> Admin
-              </Link>
+            <div className="mb-3 d-inline-block">
+              <CraveCartLogo variant="dark" size="lg" clickable={false} />
             </div>
-          </div>
-        </form>
-
-        <ToastContainer position="top-right" autoClose={3000} />
+            <h1 className="display-5 fw-bold font-heading text-dark mb-3" style={{ letterSpacing: "-0.025em" }}>
+              Fresh dishes, live tracking, <br className="d-none d-md-inline" />
+              <span className="text-primary">all in one place.</span>
+            </h1>
+            <p className="lead text-muted mx-auto mx-lg-0" style={{ maxWidth: "460px" }}>
+              Discover top-rated local kitchens, apply instant promo codes, and watch your delivery arrive in real time.
+            </p>
+          </motion.div>
+        </div>
       </div>
     </div>
   );

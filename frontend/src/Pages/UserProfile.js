@@ -3,7 +3,6 @@ import Footer from "../components/Footer";
 import api from "../config/api";
 import { useNavigate } from "react-router-dom";
 import { ToastContainer, toast } from "react-toastify";
-import Navbar from "../components/Navbar";
 
 export default function UserProfile() {
   const navigate = useNavigate();
@@ -55,8 +54,13 @@ export default function UserProfile() {
       setErrormsg((prev) => ({ ...prev, pincode: false }));
     }
 
+    const payload = { ...delperson };
+    if (!payload.password || !String(payload.password).trim()) {
+      delete payload.password;
+    }
+
     api
-      .put("/user/update/" + userid, delperson)
+      .put("/user/update/" + userid, payload)
       .then((res) => {
         toast.success(res.data.message || "Profile updated successfully! Please re-login.");
         localStorage.removeItem("id");
@@ -69,8 +73,6 @@ export default function UserProfile() {
 
   return (
     <div className="bg-light min-vh-100 d-flex flex-column">
-      <Navbar />
-
       <div className="container py-5 flex-grow-1">
         <div className="row g-4">
           {/* Left Column - Profile Avatar Card */}
@@ -229,9 +231,7 @@ export default function UserProfile() {
           </div>
         </div>
       </div>
-
-      <ToastContainer position="top-right" autoClose={3000} />
-      <Footer />
+<Footer />
     </div>
   );
 }

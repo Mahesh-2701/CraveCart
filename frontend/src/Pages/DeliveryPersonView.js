@@ -49,8 +49,13 @@ export default function DeliveryPersonView() {
       setErrormsg((prev) => ({ ...prev, phonenumber: false }));
     }
 
+    const payload = { ...delperson };
+    if (!payload.password || !String(payload.password).trim()) {
+      delete payload.password;
+    }
+
     api
-      .put("/delivery/update/" + deliverypersonid, delperson)
+      .put("/delivery/update/" + deliverypersonid, payload)
       .then((res) => {
         toast.success(res.data.message || "Profile updated! Please re-login.");
         localStorage.removeItem("id");
@@ -67,7 +72,7 @@ export default function DeliveryPersonView() {
     <div className="bg-light min-vh-100 d-flex flex-column">
       <DeliveryNavbar />
 
-      <div className="container py-5 flex-grow-1">
+      <div className="container py-4 py-lg-5 flex-grow-1">
         <div className="row g-4">
           {/* Driver Fleet Identity Card */}
           <div className="col-12 col-lg-4">
@@ -118,7 +123,7 @@ export default function DeliveryPersonView() {
 
           {/* Form Settings Card */}
           <div className="col-12 col-lg-8">
-            <div className="card border-0 shadow-xs rounded-4 p-4 p-md-5 bg-white">
+            <div className="card border-0 shadow-xs rounded-4 p-3 p-sm-4 p-md-5 bg-white">
               <div className="d-flex align-items-center gap-2 mb-4">
                 <span className="badge rounded-circle bg-primary bg-opacity-10 text-primary p-2">
                   <i className="bi bi-gear-fill fs-5"></i>
@@ -206,9 +211,7 @@ export default function DeliveryPersonView() {
           </div>
         </div>
       </div>
-
-      <ToastContainer position="top-right" autoClose={3000} />
-      <Footer />
+<Footer />
     </div>
   );
 }

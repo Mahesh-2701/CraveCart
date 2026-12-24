@@ -1,15 +1,14 @@
 import React from 'react'
-import Navbar from '../components/Navbar'
 import Footer from '../components/Footer'
 import UserLogin from "../components/UserLogin"
+import { PageTransition } from '../components/MotionPrimitives'
 
 export default function LoginPage() {
   return (
     <>
-     <Navbar></Navbar>
-      
-            <UserLogin></UserLogin>
-
+     <PageTransition>
+       <UserLogin></UserLogin>
+     </PageTransition>
      <Footer></Footer>
     </>
   )

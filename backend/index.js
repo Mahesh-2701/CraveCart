@@ -33,9 +33,12 @@ initSocketIO(io);
 
 const { checkAndExpireOffers } = require("./services/delivery.service");
 // Background sweeper to expire timed-out delivery offers and auto-redispatch
-setInterval(() => {
-  checkAndExpireOffers(io).catch(() => {});
-}, 8000);
+if (process.env.NODE_ENV !== "test") {
+  const sweeperInterval = setInterval(() => {
+    checkAndExpireOffers(io).catch(() => {});
+  }, 8000);
+  if (sweeperInterval.unref) sweeperInterval.unref();
+}
 
 // Static uploads directory
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));

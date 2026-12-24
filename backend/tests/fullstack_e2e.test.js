@@ -118,6 +118,22 @@ describe("CraveCart Full-Stack Verification & Regression Suite", () => {
       isAvailable: true,
       currentLocation: deliveryPartner.currentLocation,
     });
+
+    // Ensure WELCOME50 coupon is active and unexpired for deterministic E2E testing
+    await couponModel.findOneAndUpdate(
+      { code: "WELCOME50" },
+      {
+        code: "WELCOME50",
+        title: "50% Off First Order",
+        discountType: "percentage",
+        discountValue: 50,
+        maxDiscount: 150,
+        minOrderAmount: 199,
+        isActive: true,
+        validUntil: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+      },
+      { upsert: true, new: true }
+    );
   });
 
   afterAll(async () => {

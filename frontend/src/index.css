@@ -1,7 +1,19 @@
 /* CraveCart Design System & Custom Styles */
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap');
 
+html {
+  overflow-y: scroll;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+}
+
+body {
+  overflow-x: hidden;
+}
+
 :root {
+  --bs-primary: #FF5200;
+  --bs-primary-rgb: 255, 82, 0;
   --primary: #FF5200;
   --primary-hover: #E04800;
   --primary-light: #FFF1EB;
@@ -106,6 +118,8 @@ a {
 /* -------------------------------------------------------------------------- */
 
 .btn-crave-primary, .btn-primary-crave {
+  position: relative;
+  overflow: hidden;
   background: var(--primary-gradient);
   color: #FFFFFF !important;
   border: none;
@@ -118,15 +132,30 @@ a {
   justify-content: center;
   gap: 8px;
   cursor: pointer;
-  transition: all var(--transition-smooth);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, filter 0.25s ease;
   box-shadow: 0 4px 14px var(--primary-glow);
 }
+.btn-crave-primary::after, .btn-primary-crave::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.32), transparent);
+  transition: left 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+  pointer-events: none;
+}
+.btn-crave-primary:hover::after, .btn-primary-crave:hover::after {
+  left: 140%;
+}
 .btn-crave-primary:hover, .btn-primary-crave:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 22px rgba(255, 82, 0, 0.4);
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 10px 24px rgba(255, 82, 0, 0.38);
+  filter: brightness(1.04);
 }
 .btn-crave-primary:active, .btn-primary-crave:active {
-  transform: translateY(0);
+  transform: translateY(0) scale(0.96);
 }
 
 .btn-crave-secondary {
@@ -142,15 +171,18 @@ a {
   justify-content: center;
   gap: 8px;
   cursor: pointer;
-  transition: all var(--transition-smooth);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   box-shadow: var(--shadow-xs);
 }
 .btn-crave-secondary:hover {
-  background: var(--surface-alt);
-  border-color: #CBD5E1;
+  background: #FFF7F2;
+  border-color: rgba(255, 82, 0, 0.35);
   color: var(--primary) !important;
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-sm);
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 8px 18px rgba(255, 82, 0, 0.12);
+}
+.btn-crave-secondary:active {
+  transform: translateY(0) scale(0.96);
 }
 
 .btn-crave-dark {
@@ -554,4 +586,197 @@ a {
 }
 .bottom-nav-item.active, .bottom-nav-item:hover {
   color: var(--primary);
+}
+
+/* Brand Primary Overrides (Respects Bootstrap bg-opacity-* utilities) */
+.text-primary {
+  color: rgba(var(--bs-primary-rgb), var(--bs-text-opacity, 1)) !important;
+}
+.bg-primary {
+  background-color: rgba(var(--bs-primary-rgb), var(--bs-bg-opacity, 1)) !important;
+}
+.border-primary {
+  border-color: rgba(var(--bs-primary-rgb), var(--bs-border-opacity, 1)) !important;
+}
+
+/* Modern Frosted Glass Toastify Theme */
+.Toastify__toast-container {
+  z-index: 2040 !important;
+}
+.Toastify__toast-container--bottom-right {
+  bottom: 94px !important;
+  right: 24px !important;
+  width: clamp(320px, 30vw, 440px) !important;
+  padding: 0 !important;
+  z-index: 2200 !important;
+}
+
+@media (max-width: 991.98px) {
+  .Toastify__toast-container--bottom-right {
+    bottom: 162px !important;
+    right: 12px !important;
+    left: auto !important;
+    width: min(380px, calc(100vw - 24px)) !important;
+  }
+}
+
+.Toastify__toast {
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(20px) saturate(1.4) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(1.4) !important;
+  color: #0F172A !important;
+  border-radius: 20px !important;
+  border: 1px solid rgba(255, 82, 0, 0.18) !important;
+  box-shadow: 0 20px 44px -10px rgba(15, 23, 42, 0.18), 0 4px 14px rgba(255, 82, 0, 0.08) !important;
+  font-family: var(--font-body) !important;
+  font-size: clamp(0.9rem, 1.05vw, 0.98rem) !important;
+  font-weight: 600 !important;
+  min-height: 60px !important;
+  padding: 14px 18px !important;
+  margin-bottom: 10px !important;
+  overflow: hidden !important;
+}
+.Toastify__toast-body {
+  padding: 4px 6px !important;
+}
+.Toastify__progress-bar {
+  height: 3px !important;
+}
+.Toastify__progress-bar--success {
+  background: #10B981 !important;
+}
+.Toastify__progress-bar--error {
+  background: #EF4444 !important;
+}
+.Toastify__progress-bar--info {
+  background: #FF5200 !important;
+}
+.Toastify__progress-bar--warning {
+  background: #F59E0B !important;
+}
+.Toastify__close-button {
+  color: #64748B !important;
+  opacity: 0.75 !important;
+}
+.Toastify__close-button:hover {
+  color: #0F172A !important;
+  opacity: 1 !important;
+}
+
+/* Global Modern Button Micro-Interactions Across All Pages */
+.btn:not(.btn-link):not(.btn-close) {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.22s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease !important;
+}
+.btn:not(.btn-link):not(.btn-close):not(:disabled):hover {
+  transform: translateY(-1.5px) scale(1.015);
+  box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.14);
+}
+.btn:not(.btn-link):not(.btn-close):not(:disabled):active {
+  transform: translateY(0) scale(0.96) !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn:not(.btn-link):not(.btn-close):hover,
+  .btn:not(.btn-link):not(.btn-close):active {
+    transform: none !important;
+  }
+}
+
+/* Ensure page content containers sit crisply above global topography waves */
+.container, .container-fluid {
+  position: relative;
+  z-index: 2;
+}
+
+.crave-glass-input::placeholder {
+  color: rgba(255, 255, 255, 0.58) !important;
+}
+
+/* Clearance for fixed floating pill navbar on non-home pages */
+.bg-light.min-vh-100 {
+  padding-top: 84px;
+}
+
+/* Keep Footer cleanly below the initial 100vh viewport on every page */
+.bg-light.min-vh-100.d-flex.flex-column > .flex-grow-1 {
+  min-height: calc(100vh - 84px);
+}
+
+/* Clearance for fixed BottomNavigation dock on mobile & tablet (< 992px) */
+@media (max-width: 991.98px) {
+  .bg-light.min-vh-100,
+  .min-vh-100 {
+    padding-bottom: 88px;
+  }
+}
+
+/* Smooth 1024px laptop spacing */
+@media (min-width: 992px) and (max-width: 1199.98px) {
+  .navbar .nav-link {
+    padding-left: 0.65rem !important;
+    padding-right: 0.65rem !important;
+    font-size: 0.9rem !important;
+  }
+}
+
+@media (min-width: 992px) {
+  .crave-sticky-lg {
+    position: sticky;
+    top: 88px;
+  }
+}
+
+.crave-no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.crave-no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.crave-liquid-danger {
+  color: #EF4444;
+  transition: color 0.28s ease !important;
+}
+.crave-liquid-danger:hover {
+  color: #FFFFFF !important;
+}
+
+/* Responsive AI Chat Widget Placement */
+.crave-chat-launcher {
+  bottom: 24px;
+  right: 24px;
+  z-index: 1050;
+}
+
+.crave-chat-window {
+  bottom: 94px;
+  right: 24px;
+  width: 400px;
+  max-width: calc(100vw - 32px);
+  height: 540px;
+  max-height: calc(100vh - 120px);
+  z-index: 1050;
+}
+
+@media (max-width: 991.98px) {
+  .crave-chat-launcher {
+    bottom: 92px;
+    right: 14px;
+  }
+  .crave-chat-window {
+    bottom: 158px;
+    right: 12px;
+    left: 12px;
+    width: auto;
+    max-width: none;
+    height: min(480px, calc(100vh - 180px));
+    max-height: calc(100vh - 180px);
+  }
 }
