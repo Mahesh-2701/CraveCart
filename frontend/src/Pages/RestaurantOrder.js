@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import Footer from "../components/Footer";
 import DishLoader from "../components/DishLoader";
 import RestaurantNavbar from "../components/RestaurantNavbar";
-import { toast, ToastContainer } from "react-toastify";
+import { toast } from "react-toastify";
 import RestaurantOrderCard from "../components/RestaurantOrderCard";
 import api, { getSocket } from "../config/api";
 import { PageTransition } from "../components/MotionPrimitives";
@@ -13,7 +13,7 @@ export default function RestaurantOrder() {
 
   const restaurantId = localStorage.getItem("id");
 
-  const loadRestaurantOrders = () => {
+  const loadRestaurantOrders = useCallback(() => {
     if (!restaurantId) return;
     api
       .get(`/restaurant/order/${restaurantId}`)
@@ -25,7 +25,7 @@ export default function RestaurantOrder() {
         toast.error("Network Error: " + (err.response?.data?.message || err.message));
         setLoading(false);
       });
-  };
+  }, [restaurantId]);
 
   useEffect(() => {
     loadRestaurantOrders();
@@ -46,7 +46,7 @@ export default function RestaurantOrder() {
         socket.off("updatingRestOrder");
       }
     };
-  }, [restaurantId]);
+  }, [restaurantId, loadRestaurantOrders]);
 
   return (
     <div className="bg-light min-vh-100 d-flex flex-column">

@@ -5,7 +5,7 @@ import Footer from "../components/Footer";
 import DishLoader from "../components/DishLoader";
 import LiveTrackingMap from "../components/LiveTrackingMap";
 import api, { getSocket } from "../config/api";
-import { toast, ToastContainer } from "react-toastify";
+import { toast } from "react-toastify";
 import { craveConfirm } from "../components/CraveDialog";
 import { SPRING_SNAPPY } from "../components/MotionPrimitives";
 

@@ -1,8 +1,8 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import RestaurantNavbar from "../components/RestaurantNavbar";
 import Footer from "../components/Footer";
 import api, { getImageUrl } from "../config/api";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import { Link } from "react-router-dom";
 import { PageTransition } from "../components/MotionPrimitives";
 import { craveConfirm, cravePrompt } from "../components/CraveDialog";
@@ -30,13 +30,13 @@ export default function RestaurantAdmin() {
 
   const restaurantId = localStorage.getItem("id");
 
-  const loadMenu = () => {
+  const loadMenu = useCallback(() => {
     if (!restaurantId) return;
     api
       .get(`/restaurant/menudisplay/${restaurantId}`)
       .then((res) => setMenu(res.data))
       .catch((err) => toast.error(err.response?.data?.message || err.message));
-  };
+  }, [restaurantId]);
 
   useEffect(() => {
     if (!restaurantId) return;
@@ -52,7 +52,7 @@ export default function RestaurantAdmin() {
       });
 
     loadMenu();
-  }, [restaurantId]);
+  }, [restaurantId, loadMenu]);
 
   const toggleAvailability = (newstatus) => {
     api

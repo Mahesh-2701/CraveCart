@@ -1,10 +1,10 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { Link, useNavigate } from "react-router-dom";
 import Footer from "../components/Footer";
 import DishLoader from "../components/DishLoader";
 import AnimatedPagination from "../components/AnimatedPagination";
-import { toast, ToastContainer } from "react-toastify";
+import { toast } from "react-toastify";
 import api, { getSocket, getImageUrl } from "../config/api";
 import AIChatWidget from "../components/AIChatWidget";
 import { StaggerContainer, StaggerItem, SPRING_SNAPPY } from "../components/MotionPrimitives";
@@ -59,7 +59,7 @@ export default function Orders() {
       });
   };
 
-  const loadOrders = () => {
+  const loadOrders = useCallback(() => {
     if (!userId) return;
     api
       .get(`/user/orders/${userId}`)
@@ -71,7 +71,7 @@ export default function Orders() {
         toast.error("Failed to load orders: " + (err.response?.data?.message || err.message));
         setLoading(false);
       });
-  };
+  }, [userId]);
 
   useEffect(() => {
     loadOrders();
@@ -99,7 +99,7 @@ export default function Orders() {
         socket.off("orderPlaced");
       }
     };
-  }, [userId]);
+  }, [userId, loadOrders]);
 
   return (
     <div className="bg-light min-vh-100 d-flex flex-column">

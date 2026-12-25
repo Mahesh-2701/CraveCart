@@ -7,7 +7,6 @@ import api, { getImageUrl } from "../config/api";
 import CardRestaurant from "../components/CardRestaurant";
 import ShowcaseCarousel from "../components/ShowcaseCarousel";
 import AIChatWidget from "../components/AIChatWidget";
-import { ToastContainer } from "react-toastify";
 import { SPRING_SNAPPY } from "../components/MotionPrimitives";
 
 export default function Restaurant() {

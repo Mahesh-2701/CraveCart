@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { useLocation } from "react-router-dom";
 import Footer from "../components/Footer";
@@ -9,7 +9,6 @@ import api, { getSocket, getImageUrl } from "../config/api";
 import AIChatWidget from "../components/AIChatWidget";
 import ShowcaseCarousel from "../components/ShowcaseCarousel";
 import { AnimatedSwitch } from "../components/AnimatedSwitch";
-import { ToastContainer } from "react-toastify";
 import GooeyNav from "../components/GooeyNav";
 
 export default function Foods() {
@@ -43,7 +42,7 @@ export default function Foods() {
     setSelectedRestaurantName(q.get("restaurantName") || "");
   }, [location.search]);
 
-  const fetchFoods = () => {
+  const fetchFoods = useCallback(() => {
     setLoading(true);
     const params = {};
     if (searchQuery.trim()) params.search = searchQuery.trim();
@@ -62,7 +61,7 @@ export default function Foods() {
         console.error("Foods fetch error:", err);
         setLoading(false);
       });
-  };
+  }, [searchQuery, isVegOnly, selectedCategory, selectedRestaurantId, sortOption]);
 
   useEffect(() => {
     fetchFoods();
@@ -75,7 +74,7 @@ export default function Foods() {
     return () => {
       socket.off("foodsData");
     };
-  }, [searchQuery, isVegOnly, selectedCategory, selectedRestaurantId, sortOption]);
+  }, [fetchFoods]);
 
   useEffect(() => {
     setCurrentPage(1);
