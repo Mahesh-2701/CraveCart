@@ -1,8 +1,6 @@
 const mongoose = require("mongoose");
 require("dotenv").config();
 
-const DEFAULT_URI = "mongodb+srv://maheshmdu27_db_user:rOtbwbvEcXXExCsn@cluster0.ajejyjz.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0";
-
 let isConnected = false;
 
 const dbconnect = async () => {
@@ -10,7 +8,15 @@ const dbconnect = async () => {
     return mongoose.connection;
   }
 
-  const uri = process.env.MONGODB_URI || DEFAULT_URI;
+  const uri = process.env.MONGODB_URI;
+  if (!uri) {
+    if (process.env.NODE_ENV === "production") {
+      console.error("CRITICAL: MONGODB_URI environment variable is not set in production.");
+    } else {
+      console.warn("MONGODB_URI is not set. Operating with local or fallback database access.");
+    }
+    return null;
+  }
 
   try {
     const conn = await mongoose.connect(uri, {

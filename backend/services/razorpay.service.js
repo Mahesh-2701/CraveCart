@@ -77,8 +77,9 @@ function verifyPaymentSignature({ razorpayOrderId, razorpayPaymentId, razorpaySi
     return false;
   }
 
-  // In mock sandbox test mode with simulated order IDs
-  if (razorpayOrderId.startsWith("order_test_")) {
+  // In mock sandbox test mode with simulated order IDs (disabled in production live mode)
+  const allowMock = process.env.NODE_ENV !== "production" && process.env.RAZORPAY_MODE !== "live";
+  if (allowMock && razorpayOrderId.startsWith("order_test_")) {
     const expectedMockSig = crypto
       .createHmac("sha256", KEY_SECRET)
       .update(`${razorpayOrderId}|${razorpayPaymentId}`)

@@ -144,6 +144,10 @@ paymentRouter.post("/verify", authenticate, async (req, res) => {
 paymentRouter.post("/webhook", async (req, res) => {
   const signature = req.headers["x-razorpay-signature"];
 
+  if (process.env.NODE_ENV === "production" && !process.env.RAZORPAY_WEBHOOK_SECRET) {
+    return res.status(500).json({ message: "Razorpay webhook secret is not configured." });
+  }
+
   if (process.env.RAZORPAY_WEBHOOK_SECRET) {
     const isWebhookValid = verifyWebhookSignature(req.body, signature);
     if (!isWebhookValid) {

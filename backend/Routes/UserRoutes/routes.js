@@ -85,22 +85,23 @@ userrouter.post("/login", async (req, res) => {
       }
     } else {
       // Check if user is trying to log in with an Admin, Restaurant, or Delivery account
+      const clientOrigin = process.env.CLIENT_ORIGIN || "http://localhost:3000";
       const isAdmin = await adminSchema.findOne({ email: enteredemail });
       if (isAdmin) {
         return res.status(400).json({
-          message: "This is an Admin account. Please log in at http://localhost:3000/admin",
+          message: `This is an Admin account. Please log in at ${clientOrigin}/admin`,
         });
       }
       const isRest = await restSchema.findOne({ email: enteredemail });
       if (isRest) {
         return res.status(400).json({
-          message: "This is a Restaurant partner account. Please log in at http://localhost:3000/restaurant/login",
+          message: `This is a Restaurant partner account. Please log in at ${clientOrigin}/restaurant/login`,
         });
       }
       const isDelivery = await deliverySchema.findOne({ email: enteredemail });
       if (isDelivery) {
         return res.status(400).json({
-          message: "This is a Delivery partner account. Please log in at http://localhost:3000/delivery/login",
+          message: `This is a Delivery partner account. Please log in at ${clientOrigin}/delivery/login`,
         });
       }
       return res.status(400).json({ message: "Invalid Email Credentials" });
@@ -441,7 +442,7 @@ userrouter.post("/order/:id", authenticate, enforceOwnership("id"), async (req, 
       couponCode: req.body.couponCode || null,
       totalAmount: finalTotal,
       paymentmethod: req.body.paymentmethod || "COD",
-      paymentStatus: req.body.paymentmethod === "Online" ? "Paid" : "Pending",
+      paymentStatus: "Pending",
       address: req.body.address,
       restaurantId: detectedRestaurantId,
       restaurantCoordinates: detectedRestCoordinates,

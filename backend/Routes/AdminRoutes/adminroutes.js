@@ -12,18 +12,22 @@ const { authenticate, authorizeRoles } = require("../../middleware/auth.middlewa
 const adminRoute = express.Router();
 adminRoute.use(express.json());
 
-// Ensure at least one default admin account exists for testing and management
+// Ensure at least one default admin account exists (in production, require explicit env credentials)
 async function ensureDefaultAdmin() {
   try {
+    const email = process.env.DEFAULT_ADMIN_EMAIL || (process.env.NODE_ENV !== "production" ? "admin@cravecart.com" : "");
+    const password = process.env.DEFAULT_ADMIN_PASSWORD || (process.env.NODE_ENV !== "production" ? "adminpassword123" : "");
+    if (!email || !password) return;
+
     const adminCount = await adminSchema.countDocuments();
     if (adminCount === 0) {
       await adminSchema.create({
         name: "CraveCart Admin",
-        email: "admin@cravecart.com",
-        password: "adminpassword123",
+        email,
+        password,
         role: "admin",
       });
-      console.log("Default admin account created: admin@cravecart.com");
+      console.log(`Default admin account created: ${email}`);
     }
   } catch (err) {
     // Non-critical

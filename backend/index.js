@@ -20,10 +20,27 @@ const couponRouter = require("./Routes/CouponRoutes/couponroutes");
 const app = express();
 const server = http.createServer(app);
 
+const allowedOrigins = (process.env.CLIENT_ORIGIN || "")
+  .split(",")
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+const corsOriginOption =
+  allowedOrigins.length > 0
+    ? (origin, callback) => {
+        if (!origin || allowedOrigins.includes(origin)) {
+          return callback(null, true);
+        }
+        return callback(new Error("Not allowed by CORS"));
+      }
+    : process.env.NODE_ENV === "production"
+    ? false
+    : "*";
+
 // Initialize Socket.IO with CORS
 const io = new Server(server, {
   cors: {
-    origin: "*",
+    origin: corsOriginOption,
     methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
   },
 });
@@ -48,7 +65,7 @@ dbconnect();
 
 const PORT = process.env.PORT || 5000;
 
-app.use(cors({ origin: "*" }));
+app.use(cors({ origin: corsOriginOption }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
