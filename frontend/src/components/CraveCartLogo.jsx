@@ -9,38 +9,36 @@ export default function CraveCartLogo({
   className = "",
 }) {
   const sizeMap = {
-    sm: { icon: 28, text: "fs-5" },
-    md: { icon: 36, text: "fs-4" },
-    lg: { icon: 46, text: "fs-2" },
+    sm: "clamp(24px, 3.5vw, 30px)",
+    md: "clamp(28px, 4.2vw, 38px)",
+    lg: "clamp(36px, 5.5vw, 48px)",
   };
 
-  const currentSize = sizeMap[size] || sizeMap.md;
+  const logoHeight = sizeMap[size] || sizeMap.md;
   const isLight = variant === "light" || variant === "white";
 
   const content = (
-    <div className={`d-inline-flex align-items-center gap-2 text-decoration-none user-select-none ${className}`}>
-      {/* CraveCart Brand Logo Emblem */}
+    <div
+      className={`d-inline-flex align-items-center text-decoration-none user-select-none ${className}`}
+      style={{
+        backgroundColor: isLight ? "rgba(255, 255, 255, 0.96)" : "transparent",
+        padding: isLight ? "5px 12px" : "0",
+        borderRadius: isLight ? "12px" : "0",
+        boxShadow: isLight ? "0 2px 10px rgba(0, 0, 0, 0.12)" : "none",
+        maxWidth: "100%",
+      }}
+    >
       <img
-        src={`${process.env.PUBLIC_URL || ""}/logo.png`}
-        alt="CraveCart Logo"
-        width={currentSize.icon}
-        height={currentSize.icon}
-        className="flex-shrink-0"
+        src={`${process.env.PUBLIC_URL || ""}/logo-full.png`}
+        alt="CraveCart"
+        className="d-block flex-shrink-0"
         style={{
+          height: logoHeight,
+          width: "auto",
+          maxWidth: "100%",
           objectFit: "contain",
-          borderRadius: "8px",
-          backgroundColor: isLight ? "rgba(255, 255, 255, 0.95)" : "transparent",
-          padding: isLight ? "2px" : "0",
         }}
       />
-
-      {/* Brand Name Typography */}
-      <span
-        className={`fw-bold ${currentSize.text} tracking-tight ${isLight ? "text-white" : "text-dark"}`}
-        style={{ letterSpacing: "-0.5px", lineHeight: 1 }}
-      >
-        Crave<span style={{ color: "#FF5200" }}>Cart</span>
-      </span>
     </div>
   );
 
