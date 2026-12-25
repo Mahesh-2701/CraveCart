@@ -19,35 +19,27 @@ export default function CraveCartLogo({
 
   const content = (
     <div className={`d-inline-flex align-items-center gap-2 text-decoration-none user-select-none ${className}`}>
-      {/* Original CraveCart Circular 'C' Logo Emblem */}
-      <svg
+      {/* CraveCart Brand Logo Emblem */}
+      <img
+        src={`${process.env.PUBLIC_URL || ""}/logo.png`}
+        alt="CraveCart Logo"
         width={currentSize.icon}
         height={currentSize.icon}
-        viewBox="0 0 100 100"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
         className="flex-shrink-0"
-      >
-        <circle cx="50" cy="50" r="48" fill="#FF6F00" />
-        <text
-          x="50"
-          y="62"
-          textAnchor="middle"
-          fontSize="46"
-          fill="#FFFFFF"
-          fontFamily="Outfit, -apple-system, BlinkMacSystemFont, sans-serif"
-          fontWeight="700"
-        >
-          C
-        </text>
-      </svg>
+        style={{
+          objectFit: "contain",
+          borderRadius: "8px",
+          backgroundColor: isLight ? "rgba(255, 255, 255, 0.95)" : "transparent",
+          padding: isLight ? "2px" : "0",
+        }}
+      />
 
       {/* Brand Name Typography */}
       <span
         className={`fw-bold ${currentSize.text} tracking-tight ${isLight ? "text-white" : "text-dark"}`}
         style={{ letterSpacing: "-0.5px", lineHeight: 1 }}
       >
-        Crave<span style={{ color: "#FF6F00" }}>Cart</span>
+        Crave<span style={{ color: "#FF5200" }}>Cart</span>
       </span>
     </div>
   );
