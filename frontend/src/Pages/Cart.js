@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { AnimatePresence } from "motion/react";
 import { useNavigate } from "react-router-dom";
 import Footer from "../components/Footer";
 import DishLoader from "../components/DishLoader";
-import { toast, ToastContainer } from "react-toastify";
+import { toast } from "react-toastify";
 import { craveConfirm } from "../components/CraveDialog";
 import api from "../config/api";
 import CartCard from "../components/CartCard";
@@ -27,7 +27,7 @@ export default function Cart() {
 
   const userId = localStorage.getItem("id");
 
-  const loadCart = () => {
+  const loadCart = useCallback(() => {
     if (!userId) return;
     api
       .get(`/user/cartdisplay/${userId}`)
@@ -39,7 +39,7 @@ export default function Cart() {
         toast.error(err.response?.data?.message || "Failed to load cart.");
         setLoading(false);
       });
-  };
+  }, [userId]);
 
   useEffect(() => {
     loadCart();
@@ -49,7 +49,7 @@ export default function Cart() {
       .get("/coupons")
       .then((res) => setAvailableCoupons(res.data))
       .catch(() => {});
-  }, []);
+  }, [loadCart]);
 
   const removeitem = (id) => {
     api

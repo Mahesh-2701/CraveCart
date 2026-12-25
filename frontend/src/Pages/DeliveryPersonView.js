@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import Footer from "../components/Footer";
 import api from "../config/api";
 import { useNavigate } from "react-router-dom";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import DeliveryNavbar from "../components/DeliveryNavbar";
 
 export default function DeliveryPersonView() {

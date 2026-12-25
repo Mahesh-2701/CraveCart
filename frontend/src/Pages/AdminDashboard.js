@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import api, { getImageUrl } from "../config/api";
-import { toast, ToastContainer } from "react-toastify";
+import { toast } from "react-toastify";
 import { useNavigate, Link } from "react-router-dom";
 import CraveCartLogo from "../components/CraveCartLogo";
 import { AnimatedTabs } from "../components/AnimatedTabs";

@@ -1,9 +1,9 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useCallback, useEffect, useState, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import Footer from "../components/Footer";
 import DeliveryNavbar from "../components/DeliveryNavbar";
 import api, { getSocket, getImageUrl } from "../config/api";
-import { toast, ToastContainer } from "react-toastify";
+import { toast } from "react-toastify";
 import { Link } from "react-router-dom";
 import { SPRING_SNAPPY } from "../components/MotionPrimitives";
 import { AnimatedSwitch } from "../components/AnimatedSwitch";
@@ -25,7 +25,7 @@ export default function DeliveryOrders() {
   const deliveryPersonId = localStorage.getItem("id");
   const timerRef = useRef(null);
 
-  const loadDeliveryOrders = () => {
+  const loadDeliveryOrders = useCallback(() => {
     if (!deliveryPersonId) return;
     api
       .get(`/delivery/order/${deliveryPersonId}`)
@@ -37,9 +37,9 @@ export default function DeliveryOrders() {
         toast.error("Failed to load assignments: " + (err.response?.data?.message || err.message));
         setLoading(false);
       });
-  };
+  }, [deliveryPersonId]);
 
-  const loadActiveOffers = () => {
+  const loadActiveOffers = useCallback(() => {
     if (!deliveryPersonId) return;
     api
       .get(`/delivery/offers/${deliveryPersonId}`)
@@ -52,7 +52,7 @@ export default function DeliveryOrders() {
         }
       })
       .catch(() => {});
-  };
+  }, [deliveryPersonId]);
 
   // Offer countdown timer effect
   useEffect(() => {
@@ -74,7 +74,7 @@ export default function DeliveryOrders() {
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [activeOffer, remainingSecs]);
+  }, [activeOffer, remainingSecs, loadActiveOffers]);
 
   useEffect(() => {
     loadDeliveryOrders();
@@ -146,7 +146,7 @@ export default function DeliveryOrders() {
         socket.off("order:ready");
       }
     };
-  }, [deliveryPersonId, isAvailable]);
+  }, [deliveryPersonId, isAvailable, loadActiveOffers, loadDeliveryOrders]);
 
   const toggleAvailability = () => {
     const nextState = !isAvailable;

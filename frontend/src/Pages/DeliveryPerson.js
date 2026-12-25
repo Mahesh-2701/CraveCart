@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { motion } from "motion/react";
 import api from "../config/api";
 import { useNavigate } from "react-router-dom";
-import { ToastContainer, toast } from "react-toastify";
+import { toast } from "react-toastify";
 import Footer from "../components/Footer";
 import DeliveryNavbar from "../components/DeliveryNavbar";
 import CraveCartLogo from "../components/CraveCartLogo";
