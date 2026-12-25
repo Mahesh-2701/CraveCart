@@ -37,6 +37,22 @@ import FlyToCartOverlay from './components/FlyToCartOverlay';
 import CookieConsent from './components/CookieConsent';
 import CraveDialog from './components/CraveDialog';
 import { TopographyBackground } from './components/TopographyBackground';
+import api from './config/api';
+
+function KeepAlivePing() {
+  useEffect(() => {
+    const pingHealth = () => {
+      api.get('/health').catch(() => {});
+    };
+
+    pingHealth();
+    const intervalId = setInterval(pingHealth, 60000);
+
+    return () => clearInterval(intervalId);
+  }, []);
+
+  return null;
+}
 
 function ScrollToTop() {
   const { pathname, search } = useLocation();
@@ -94,6 +110,7 @@ root.render(
   <MotionConfig reducedMotion="user">
     <Router>
       <ScrollToTop />
+      <KeepAlivePing />
       <GlobalTopography />
       <PersistentCustomerNavbar />
       <AuthPromptModal />
